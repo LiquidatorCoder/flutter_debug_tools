@@ -212,14 +212,20 @@ class BoxInspection {
     if (creator is! DebugCreator || !creator.element.mounted) {
       return const <String>[];
     }
-    final List<String> names = <String>['${creator.element.widget.runtimeType}'];
-    creator.element.visitAncestorElements((Element element) {
+    // Private and generic types are framework plumbing that says little about
+    // which widget to look for in the code.
+    final List<String> names = <String>[];
+    bool visit(Element element) {
       final String name = '${element.widget.runtimeType}';
-      if (!name.startsWith('_') && name != names.last) {
+      if (!name.startsWith('_') && !name.contains('<') && !names.contains(name)) {
         names.add(name);
       }
       return names.length < 3;
-    });
+    }
+
+    if (visit(creator.element)) {
+      creator.element.visitAncestorElements(visit);
+    }
     return names;
   }
 

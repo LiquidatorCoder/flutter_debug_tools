@@ -77,7 +77,7 @@ class DebugToolsPanel extends StatelessWidget {
                   badge: logs
                       .where((DebugLogEntry entry) => entry.level == DebugLogLevel.error)
                       .length,
-                  badgeNoun: 'errors',
+                  badgeNoun: 'error',
                   onTap: () => _controller.openPage(LensPage.logs),
                 ),
               ),
@@ -92,7 +92,7 @@ class DebugToolsPanel extends StatelessWidget {
                             entry.state == DebugNetworkRequestState.failure,
                       )
                       .length,
-                  badgeNoun: 'failed requests',
+                  badgeNoun: 'failed request',
                   onTap: () => _controller.openPage(LensPage.network),
                 ),
               ),
@@ -230,7 +230,7 @@ class _ToolButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LensPressable(
-      label: badge == 0 ? label : '$label, $badge $badgeNoun',
+      label: badge == 0 ? label : '$label, $badge $badgeNoun${badge == 1 ? '' : 's'}',
       isToggled: isToggle ? isActive : null,
       pressedScale: 0.94,
       onTap: onTap,

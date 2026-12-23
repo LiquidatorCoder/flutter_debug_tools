@@ -26,11 +26,17 @@ class DemoList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final EdgeInsets insets = MediaQuery.paddingOf(context);
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         final double side = ((constraints.maxWidth - 640) / 2).clamp(16.0, double.infinity);
         return ListView(
-          padding: EdgeInsets.fromLTRB(side, 8, side, 32 + MediaQuery.paddingOf(context).bottom),
+          padding: EdgeInsets.fromLTRB(
+            side + insets.left,
+            8,
+            side + insets.right,
+            32 + insets.bottom,
+          ),
           children: children,
         );
       },

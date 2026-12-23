@@ -192,7 +192,11 @@ class _FlutterLensState extends State<FlutterLens> with WidgetsBindingObserver {
             enabled: !state.animation.isPaused,
             child: _ReducedMotion(
               isForced: state.animation.isReduced,
-              child: _buildApp(state.performanceOverlay),
+              child: ExcludeSemantics(
+                // Screen readers must not reach the app behind an open tool.
+                excluding: state.isPanelOpen || state.page != null || state.isPickingColor,
+                child: _buildApp(state.performanceOverlay),
+              ),
             ),
           ),
         ),

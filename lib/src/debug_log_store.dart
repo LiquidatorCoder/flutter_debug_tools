@@ -177,6 +177,7 @@ class DebugLogCapture {
   static bool _isPresentingError = false;
   static FlutterExceptionHandler? _previousFlutterErrorHandler;
   static ErrorCallback? _previousPlatformErrorHandler;
+  static DebugPrintCallback? _previousDebugPrint;
 
   /// Whether the error hooks are currently installed.
   static bool get isInstalled => _isInstalled;
@@ -200,6 +201,10 @@ class DebugLogCapture {
   ///
   /// A handler that the app installed on top of FlutterLens is left alone.
   static void uninstall() {
+    if (_previousDebugPrint != null && debugPrint == _captureDebugPrint) {
+      debugPrint = _previousDebugPrint!;
+      _previousDebugPrint = null;
+    }
     if (!_isInstalled) {
       return;
     }
@@ -213,6 +218,22 @@ class DebugLogCapture {
     _previousPlatformErrorHandler = null;
     _isInstalled = false;
   }
+
+  /// Stores a [debugPrint] message as one entry.
+  ///
+  /// Flutter prints such a message line by line and partly later, so capturing
+  /// the printed lines would turn formatted JSON into dozens of entries.
+  static void _captureDebugPrint(String? message, {int? wrapWidth}) {
+    if (message != null && !_isPresentingError) {
+      DebugLogStore.instance.add(message);
+    }
+    runZoned(
+      () => (_previousDebugPrint ?? debugPrintThrottled)(message, wrapWidth: wrapWidth),
+      zoneValues: <Object?, Object?>{_isAlreadyCaptured: true},
+    );
+  }
+
+  static final Object _isAlreadyCaptured = Object();
 
   static void _handleFlutterError(FlutterErrorDetails details) {
     DebugLogStore.instance.add(
@@ -255,6 +276,10 @@ class DebugLogCapture {
 
     install();
     installDebugNetworkCapture();
+    if (debugPrint != _captureDebugPrint) {
+      _previousDebugPrint = debugPrint;
+      debugPrint = _captureDebugPrint;
+    }
 
     await runZonedGuarded(
       () async {
@@ -266,7 +291,7 @@ class DebugLogCapture {
       },
       zoneSpecification: ZoneSpecification(
         print: (Zone self, ZoneDelegate parent, Zone zone, String line) {
-          if (!_isPresentingError) {
+          if (!_isPresentingError && zone[_isAlreadyCaptured] != true) {
             DebugLogStore.instance.add(line);
           }
           parent.print(zone, line);

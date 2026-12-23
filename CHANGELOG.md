@@ -23,7 +23,7 @@ A rebuild of the capture layer and the whole UI. Existing code keeps working. Th
 - The system's reduced motion setting is respected.
 - FPS follows the display's real refresh rate, and the frame HUD no longer causes frames of its own.
 - The motion heatmap no longer turns itself off in debug builds.
-- An error is one log entry with its stack trace, not two.
+- An error is one log entry with its stack trace, not two. A `debugPrint` message with several lines is one entry too.
 
 **New**
 

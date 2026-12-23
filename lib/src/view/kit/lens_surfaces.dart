@@ -238,6 +238,7 @@ class LensSheet extends StatefulWidget {
     required this.child,
     this.maxHeightFactor = 0.9,
     this.blurBackdrop = false,
+    this.avoidSideInsets = false,
   });
 
   final bool isVisible;
@@ -245,6 +246,9 @@ class LensSheet extends StatefulWidget {
   final String semanticLabel;
   final double maxHeightFactor;
   final bool blurBackdrop;
+
+  /// Keeps content of a tall sheet clear of a status area or notch at the side.
+  final bool avoidSideInsets;
   final Widget child;
 
   @override
@@ -389,7 +393,15 @@ class _LensSheetState extends State<LensSheet> with SingleTickerProviderStateMix
                 ),
               ),
             ),
-            Flexible(child: child),
+            Flexible(
+              child: SafeArea(
+                top: false,
+                bottom: false,
+                left: widget.avoidSideInsets && size.width < _maxWidth,
+                right: widget.avoidSideInsets && size.width < _maxWidth,
+                child: child,
+              ),
+            ),
           ],
         ),
       ),

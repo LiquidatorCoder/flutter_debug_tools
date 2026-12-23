@@ -92,8 +92,10 @@ class DeviceInfoManager {
   }
 
   DeviceDetails _ios(IosDeviceInfo info) {
+    // The plugin does not know the marketing name of devices newer than itself.
+    final String model = info.modelName.startsWith('Unknown') ? info.model : info.modelName;
     return DeviceDetails(
-      title: info.modelName,
+      title: model,
       subtitle: '${info.systemName} ${info.systemVersion}',
       system: <DeviceSpec>[
         ..._specs(<String, Object?>{'System': info.systemName, 'Version': info.systemVersion}),
@@ -102,7 +104,7 @@ class DeviceInfoManager {
       ],
       hardware: <DeviceSpec>[
         ..._specs(<String, Object?>{
-          'Model': info.modelName,
+          'Model': model,
           'Machine': info.utsname.machine,
           'Memory': '${_gigabytes(info.physicalRamSize * 1024 * 1024)} GB',
           'Type': info.isPhysicalDevice ? 'Physical device' : 'Simulator',

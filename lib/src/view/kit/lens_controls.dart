@@ -45,6 +45,7 @@ class _LensPressableState extends State<LensPressable> {
     final bool isReduced = LensMotion.isReduced(context);
     return Semantics(
       container: true,
+      enabled: true,
       button: true,
       label: widget.label,
       selected: widget.isSelected,

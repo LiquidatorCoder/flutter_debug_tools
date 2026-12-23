@@ -120,8 +120,17 @@ void main() {
     });
 
     test('runApp captures print', () async {
-      await DebugLogCapture.runApp(() => debugPrintSynchronously('warning: from print'));
+      await DebugLogCapture.runApp(() => print('warning: from print')); // ignore: avoid_print
       expect(store.logs.value.single.level, DebugLogLevel.warning);
+    });
+
+    test('a debugPrint message with several lines is one entry', () async {
+      final DebugPrintCallback original = debugPrint;
+      const String json = '{\n  "id": 1,\n  "name": "Ada"\n}';
+      await DebugLogCapture.runApp(() => debugPrint(json));
+      expect(store.logs.value.single.message, json);
+      DebugLogCapture.uninstall();
+      expect(debugPrint, original);
     });
 
     test('runApp(isEnabled: false) installs nothing', () async {

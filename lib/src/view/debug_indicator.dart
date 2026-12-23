@@ -113,7 +113,12 @@ class _DebugIndicatorState extends State<DebugIndicator> with SingleTickerProvid
 
   @override
   Widget build(BuildContext context) {
+    // In landscape a notch can sit in the middle of the side. In portrait, side
+    // insets come from a status area at the top, so the tray can use the edge.
+    final bool isLandscape = MediaQuery.orientationOf(context) == Orientation.landscape;
     return SafeArea(
+      left: isLandscape,
+      right: isLandscape,
       child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints constraints) {
           final Size area = constraints.biggest;

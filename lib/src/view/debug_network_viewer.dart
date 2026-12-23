@@ -104,6 +104,7 @@ class _DebugNetworkViewerState extends State<DebugNetworkViewer> {
               isVisible: _selectedId != null,
               onClose: () => _select(null),
               semanticLabel: 'Request details',
+              avoidSideInsets: true,
               child: _selected == null
                   ? const SizedBox.shrink()
                   : _RequestDetails(entry: _selected!, onClose: () => _select(null)),
