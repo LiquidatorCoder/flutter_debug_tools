@@ -1,264 +1,163 @@
 ![FlutterLens](https://raw.githubusercontent.com/LiquidatorCoder/flutter_debug_tools/main/screenshots/image.png)
 
 <p align="center">
-  <b>In-app debug tools for Flutter UI, rendering, logs, navigation, and device diagnostics - no context switching required.</b>
+  <b>Debug your Flutter app from inside the app.</b><br>
+  Logs, network, layout, colors, animations, performance and device details, on the device in your hand.
 </p>
 
 <p align="center">
-  <a href="https://flutter.dev">
-    <img src="https://img.shields.io/badge/Platform-Flutter-02569B?logo=flutter" alt="Platform" />
-  </a>
-  <a href="https://pub.dev/packages/flutter_debug_tools">
-    <img src="https://img.shields.io/pub/v/flutter_debug_tools.svg" alt="Pub Package" />
-  </a>
-  <a href="https://opensource.org/licenses/MIT">
-    <img src="https://img.shields.io/badge/License-MIT-red" alt="License: MIT" />
-  </a>
+  <a href="https://pub.dev/packages/flutter_debug_tools"><img src="https://img.shields.io/pub/v/flutter_debug_tools.svg" alt="Pub version"></a>
+  <a href="https://github.com/LiquidatorCoder/flutter_debug_tools/actions/workflows/ci.yml"><img src="https://github.com/LiquidatorCoder/flutter_debug_tools/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-red" alt="MIT license"></a>
 </p>
 
-<p align="center">
-  <a href="#-features">Features</a> •
-  <a href="#-installation">Installation</a> •
-  <a href="#-quick-start">Quick Start</a> •
-  <a href="#-debug-logs-how-it-works">Debug Logs</a> •
-  <a href="#-tips">Tips</a> •
-  <a href="#-license">License</a>
-</p>
+| Tools | Logs | Network |
+| :---: | :---: | :---: |
+| <img src="https://raw.githubusercontent.com/LiquidatorCoder/flutter_debug_tools/main/screenshots/flow/panel.png" alt="Tool panel" width="250"> | <img src="https://raw.githubusercontent.com/LiquidatorCoder/flutter_debug_tools/main/screenshots/flow/logs.png" alt="Log viewer" width="250"> | <img src="https://raw.githubusercontent.com/LiquidatorCoder/flutter_debug_tools/main/screenshots/flow/network.png" alt="Network Inspector" width="250"> |
+| **Request details** | **Size info** | **Animation** |
+| <img src="https://raw.githubusercontent.com/LiquidatorCoder/flutter_debug_tools/main/screenshots/flow/request.png" alt="Request details" width="250"> | <img src="https://raw.githubusercontent.com/LiquidatorCoder/flutter_debug_tools/main/screenshots/flow/size.png" alt="Size info" width="250"> | <img src="https://raw.githubusercontent.com/LiquidatorCoder/flutter_debug_tools/main/screenshots/flow/animation.png" alt="Animation Toolbox" width="250"> |
 
----
+## Install
 
-| Screenshots                                                                                                  |                                                                                                              |                                                                                                              |
-| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| <img src="https://raw.githubusercontent.com/LiquidatorCoder/flutter_debug_tools/main/screenshots/flow/1.png" alt="Flow 1" width="250" height="540" /> | <img src="https://raw.githubusercontent.com/LiquidatorCoder/flutter_debug_tools/main/screenshots/flow/2.png" alt="Flow 2" width="250" height="540" /> | <img src="https://raw.githubusercontent.com/LiquidatorCoder/flutter_debug_tools/main/screenshots/flow/3.png" alt="Flow 3" width="250" height="540" /> |
-| 🧲 **Edge tray launcher** docked to the right side; draggable and always accessible.                         | 🧾 **Version ticker** displaying app, FlutterLens, Flutter, Dart, and build mode details.                    | 📋 **Bottom sheet tools grid** with active/inactive visual states and quick toggles.                         |
-| <img src="https://raw.githubusercontent.com/LiquidatorCoder/flutter_debug_tools/main/screenshots/flow/4.png" alt="Flow 4" width="250" height="540" /> | <img src="https://raw.githubusercontent.com/LiquidatorCoder/flutter_debug_tools/main/screenshots/flow/5.png" alt="Flow 5" width="250" height="540" /> | <img src="https://raw.githubusercontent.com/LiquidatorCoder/flutter_debug_tools/main/screenshots/flow/6.png" alt="Flow 6" width="250" height="540" /> |
-| 📱 **In-app debug logs** to inspect console logs inside the running app.                                     | 🎨 **Color result card** showing selected color in HEX, RGB, and HSL with copy action.                       | ⚡ **Device details** to quickly check and share device details.                                             |
-| <img src="https://raw.githubusercontent.com/LiquidatorCoder/flutter_debug_tools/main/screenshots/flow/7.png" alt="Flow 7" width="250" height="540" /> | <img src="https://raw.githubusercontent.com/LiquidatorCoder/flutter_debug_tools/main/screenshots/flow/8.png" alt="Flow 8" width="250" height="540" /> | <img src="https://raw.githubusercontent.com/LiquidatorCoder/flutter_debug_tools/main/screenshots/flow/9.png" alt="Flow 9" width="250" height="540" /> |
-| 🎛️ **Animation toolbox** with global speed, pause/disable toggles, frame timing HUD, and animated-region highlighting controls. | 📈 **Frame timing HUD in context** showing live FPS, average frame time, and max frame time over the app surface. | 🌐 **Network inspector list view** with status filters, HTTP methods, durations, and retry markers for requests. |
-| <img src="https://raw.githubusercontent.com/LiquidatorCoder/flutter_debug_tools/main/screenshots/flow/10.png" alt="Flow 10" width="250" height="540" /> | &nbsp; | &nbsp; |
-| 🔎 **Network request details sheet** with URL, method, status, duration, and request/response headers for deep inspection. | &nbsp; | &nbsp; |
-
----
-
-## ✨ Features
-
-- 🧭 **Screen Name Overlay**: See the active route/screen while navigating.
-- 📋 **Debug Logs Viewer**: Capture and inspect console logs inside the running app.
-- 🌐 **Network Inspector**: Capture request/response timing, headers, payloads, failures, and retry attempts.
-- 📱 **Device Details**: Inspect model, OS, screen metrics, and hardware info in-app.
-- 🎯 **Color Picker**: Pick any on-screen pixel color quickly.
-- 🧱 **Debug Paint / Layout Insights**: Visualize layout boundaries and spacing behavior.
-- 🌈 **Repaint Rainbow**: Spot frequent repaints to detect expensive widgets.
-- 🎛️ **Animation Toolbox**: Control animation speed, pause, disable animations, frame timing HUD, and animated-region highlights.
-  - Includes global curve presets (for example: `System`, `Linear`, `Ease In Out`, `Bounce Out`, and more) for animations that opt into FlutterLens curve scope.
-- ⚡ **Performance Overlay Toggle**: Enable Flutter performance overlay directly from the panel.
-- 🧲 **Edge Tray Launcher**: Open FlutterLens from a draggable edge tray.
-- 🧾 **Version Ticker**: Live ticker for app/build/flutter/dart/FlutterLens versions.
-- 🎨 **Picked Color Card**: View HEX/RGB/HSL + copy from the panel.
-- 💾 **Sticky Debug Toggles**: Core flags are persisted across launches.
-
-### 🧰 Tool-by-tool quick map
-
-- `Debug Paint` → toggles `debugPaintSizeEnabled`
-- `Size Info` → enables render box inspector overlay
-- `Repaint Rainbow` → toggles `debugRepaintTextRainbowEnabled`
-- `Debug Logs` → opens in-app logs viewer
-- `Network Inspector` → opens in-app request/response inspector
-- `Perf Overlay` → toggles `showPerformanceOverlay`
-- `Color Picker` → pixel pick + color card/copy flow
-- `Device Details` → opens device info sheet
-- `Screen Name` → route name overlay (with `DebugNavigatorObserver`)
-- `Animation Toolbox` → animation speed/pause/disable/highlight controls
-
----
-
-## 📦 Installation
-
-Add this to your `pubspec.yaml`:
-
-```yaml
-dependencies:
-  flutter_debug_tools: ^2.0.5
+```sh
+flutter pub add flutter_debug_tools
 ```
 
-Then run:
+Needs Flutter 3.35 or later.
 
-```bash
-flutter pub get
-```
-
----
-
-## 🚀 Quick Start
+## Set up
 
 ```dart
 import 'package:flutter/material.dart';
 import 'package:flutter_debug_tools/flutter_debug_tools.dart';
 
 Future<void> main() async {
-  await DebugLogCapture.runApp(() async {
-    runApp(const MyApp());
-  });
+  await DebugLogCapture.runApp(() => runApp(const MyApp()));
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final navigatorObserver = DebugNavigatorObserver();
+  State<MyApp> createState() => _MyAppState();
+}
 
+class _MyAppState extends State<MyApp> {
+  final _observer = DebugNavigatorObserver();
+
+  @override
+  Widget build(BuildContext context) {
     return FlutterLens(
-      builder: (context, showPerformanceOverlay, child) {
-        return MaterialApp(
-          title: 'FlutterLens Demo',
-          showPerformanceOverlay: showPerformanceOverlay,
-          navigatorObservers: [navigatorObserver],
-          home: const Placeholder(),
-        );
-      },
+      builder: (context, showPerformanceOverlay, child) => MaterialApp(
+        showPerformanceOverlay: showPerformanceOverlay,
+        navigatorObservers: [_observer],
+        home: const HomeScreen(),
+      ),
     );
   }
 }
 ```
 
-### 🧩 Minimal integration (without log zone wrapper)
+Run the app and tap the icon on the edge of the screen. Drag the icon if it is in the way.
+
+Only `FlutterLens` is required:
+
+- `DebugLogCapture.runApp` adds `print` and `debugPrint` output to the log viewer.
+- `DebugNavigatorObserver` adds the route name. Create it once and not in `build`.
+
+If your `main` calls `WidgetsFlutterBinding.ensureInitialized()`, do that inside the `DebugLogCapture.runApp` callback. Flutter wants it in the same zone as `runApp`.
+
+## Tools
+
+| Tool | What it does |
+| --- | --- |
+| **Logs** | Search, filter and copy logs. Errors include their stack trace. |
+| **Network** | Requests with status, timing, headers, bodies, failures and retries. Copy as cURL. |
+| **Animation** | Change speed, pause, preview reduced motion, override curves, show frame timing and highlight motion. |
+| **Color picker** | Magnifier over a frozen frame. Gives HEX, RGB and HSL. |
+| **Device** | Model, OS, display, safe area, text scale, locale and hardware. |
+| **Debug paint** | Flutter's layout guides. |
+| **Size info** | Tap an element to see its size, spacing, constraints and text style. Tap again for its parent. |
+| **Repaint rainbow** | Changes the border color of a layer each time it repaints. |
+| **Perf overlay** | Flutter's performance overlay. |
+| **Screen name** | Name of the current route. |
+
+Debug paint and Repaint rainbow exist only in debug builds. That is a Flutter limitation.
+
+## Release builds
+
+`FlutterLens` is on in debug builds only, because `isEnabled` defaults to `kDebugMode`. When it is off, your app is returned as is: no hooks are installed and nothing is recorded.
+
+To use the tools in a staging build, pass your own flag to both:
 
 ```dart
-import 'package:flutter/material.dart';
-import 'package:flutter_debug_tools/flutter_debug_tools.dart';
+const showLens = bool.fromEnvironment('LENS', defaultValue: kDebugMode);
 
-void main() {
-  runApp(const MyApp());
-}
+DebugLogCapture.runApp(() => runApp(const MyApp()), isEnabled: showLens);
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return FlutterLens(
-      builder: (context, showPerformanceOverlay, child) {
-        return MaterialApp(
-          showPerformanceOverlay: showPerformanceOverlay,
-          home: const Placeholder(),
-        );
-      },
-    );
-  }
-}
+FlutterLens(isEnabled: showLens, builder: ...);
 ```
 
-### 🎚️ Opt animations into global curve override
+## Privacy
 
-Animation Toolbox curve presets apply to animations that resolve their curve from `FlutterLensAnimationCurveScope`:
+Logs and requests stay in memory. They are never written to disk or sent anywhere.
+
+Secrets in requests are replaced with `REDACTED` before they are stored. This covers common authorization headers, cookies, API keys, tokens and passwords in headers, URLs, and JSON, form or multipart bodies. Add your own names:
 
 ```dart
-final curve = FlutterLensAnimationCurveScope.resolve(context, Curves.easeInOutCubic);
+DebugNetworkStore.instance.redaction = const DebugNetworkRedaction(
+  headers: {...DebugNetworkRedaction.defaultHeaders, 'x-session-id'},
+  bodyFields: {...DebugNetworkRedaction.defaultFields, 'iban'},
+);
+```
 
+`DebugNetworkRedaction.none` turns this off. Logs are not redacted, so avoid printing secrets.
+
+## Network capture
+
+Everything that uses `dart:io` is recorded, including `package:http`, Dio and `Image.network`.
+
+Browsers and native HTTP stacks (`cronet_http`, `cupertino_http`) have no such hook. Report their requests yourself:
+
+```dart
+final store = DebugNetworkStore.instance;
+final id = store.startRequest(method: 'GET', url: url, requestHeaders: headers);
+// ...
+store.completeRequest(id: id, statusCode: 200, responseBody: body);
+// or
+store.failRequest(id: id, error: '$error');
+```
+
+The example has a [ready-made wrapper for `package:http`](https://github.com/LiquidatorCoder/flutter_debug_tools/blob/main/example/lib/src/recording_client.dart).
+
+## Add your own logs
+
+```dart
+DebugLogStore.instance.add('Sync finished', level: DebugLogLevel.debug);
+DebugLogStore.instance.addError(error, stackTrace);
+```
+
+Without a level, FlutterLens guesses it from words such as `warning:` or `error:`.
+
+## Override curves
+
+Flutter has no global switch for curves, so animations opt in:
+
+```dart
 AnimatedContainer(
-  duration: const Duration(milliseconds: 500),
-  curve: curve,
-  child: const Placeholder(),
+  duration: const Duration(milliseconds: 300),
+  curve: FlutterLensAnimationCurveScope.resolve(context, Curves.easeOut),
 )
 ```
 
-### 🎛️ Disable in non-debug environments
+Without an override, or without FlutterLens, this returns the curve you pass in.
 
-```dart
-FlutterLens(
-  isEnabled: kDebugMode,
-  builder: (context, showPerformanceOverlay, child) {
-    return MaterialApp(
-      showPerformanceOverlay: showPerformanceOverlay,
-      home: const HomeScreen(),
-    );
-  },
-)
-```
+## Help
 
----
+[Report a bug or ask for a feature](https://github.com/LiquidatorCoder/flutter_debug_tools/issues/new). Pull requests are welcome.
 
-## 🧾 Debug Logs (How It Works)
+Icons are from [Material Icons](https://github.com/google/material-design-icons) by Google. The font is [DM Sans](https://github.com/googlefonts/dm-fonts).
 
-- ✅ Captures Dart-side console logs (including `print` output in the wrapped zone)
-- ✅ Captures framework/platform error callbacks and shows them in the logs viewer
-- ✅ Lets you filter logs by level (`All`, `Info`, `Warn`, `Error`, `Debug`)
-- ✅ Tap any log row to copy it to clipboard
+## License
 
-If you already use another logger, you can still use it; FlutterLens will continue showing captured console/error output in the viewer.
-
-### 🔎 What gets captured
-
-- `print(...)` output (inside `DebugLogCapture.runApp` zone)
-- `FlutterError.onError`
-- `PlatformDispatcher.instance.onError`
-- uncaught zoned async exceptions
-
-### 📚 Public logging APIs
-
-- `DebugLogCapture.install()`
-- `DebugLogCapture.runApp(() async { ... })`
-- `DebugLogStore.instance.add(...)`
-- `DebugLogStore.instance.clear()`
-
----
-
-## 🧭 Navigation integration
-
-To populate route names in the `Screen Name` overlay, attach `DebugNavigatorObserver`:
-
-```dart
-MaterialApp(
-  navigatorObservers: [DebugNavigatorObserver()],
-  home: const HomeScreen(),
-)
-```
-
----
-
-## 🖱️ Panel interactions
-
-- Swipe down on the panel to dismiss.
-- Tap outside the panel to dismiss.
-- Drag the right-edge tray up/down to reposition.
-- Tap the tray to open FlutterLens.
-
-### 🌐 Network Inspector coverage
-
-- Captures requests made through `dart:io` `HttpClient` (including typical `package:http` usage on Android/iOS/desktop).
-- Does not capture web `fetch/XHR` traffic.
-
----
-
-## 💡 Tips
-
-- Use FlutterLens only in debug/dev environments.
-- Add `DebugNavigatorObserver` for better route visibility in overlays.
-- Keep an eye on `Repaint Rainbow` + `Performance Overlay` together for quick perf diagnosis.
-- Use `FlutterLensAnimationCurveScope.resolve(...)` in your app animations when you want Animation Toolbox curve overrides to affect them.
-- Network Inspector currently targets `dart:io` `HttpClient` traffic.
-- If Dart/Flutter versions show fallback values, pass build-time dart-defines for those keys.
-
----
-
-## 🙌 Credits
-
-Built with:
-
-- [shared_preferences](https://pub.dev/packages/shared_preferences)
-- [device_info_plus](https://pub.dev/packages/device_info_plus)
-
----
-
-## 🐞 Bugs or Requests
-
-- Bug report: [Open issue](https://github.com/LiquidatorCoder/flutter_debug_tools/issues/new?template=bug_report.md)
-- Feature request: [Open request](https://github.com/LiquidatorCoder/flutter_debug_tools/issues/new?template=feature_request.md)
-- PRs are welcome! 🎉
-
----
-
-## 📄 License
-
-MIT License
+[MIT](LICENSE)
