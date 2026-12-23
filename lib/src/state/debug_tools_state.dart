@@ -1,250 +1,228 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/animation.dart';
+import 'package:flutter/foundation.dart';
 
+/// Curves offered by the Animation Toolbox.
 enum AnimationCurvePreset {
-  system('system', 'System'),
-  linear('linear', 'Linear'),
-  easeIn('easeIn', 'Ease In'),
-  easeOut('easeOut', 'Ease Out'),
-  easeInOut('easeInOut', 'Ease In Out'),
-  easeInCubic('easeInCubic', 'Ease In Cubic'),
-  easeOutCubic('easeOutCubic', 'Ease Out Cubic'),
-  easeInOutCubic('easeInOutCubic', 'Ease In Out Cubic'),
-  fastOutSlowIn('fastOutSlowIn', 'Fast Out Slow In'),
-  decelerate('decelerate', 'Decelerate'),
-  bounceIn('bounceIn', 'Bounce In'),
-  bounceOut('bounceOut', 'Bounce Out'),
-  bounceInOut('bounceInOut', 'Bounce In Out'),
-  elasticOut('elasticOut', 'Elastic Out'),
-  easeOutBack('easeOutBack', 'Ease Out Back');
+  system('system', 'App default', null),
+  linear('linear', 'Linear', Curves.linear),
+  easeIn('easeIn', 'Ease In', Curves.easeIn),
+  easeOut('easeOut', 'Ease Out', Curves.easeOut),
+  easeInOut('easeInOut', 'Ease In Out', Curves.easeInOut),
+  easeInCubic('easeInCubic', 'Ease In Cubic', Curves.easeInCubic),
+  easeOutCubic('easeOutCubic', 'Ease Out Cubic', Curves.easeOutCubic),
+  easeInOutCubic('easeInOutCubic', 'Ease In Out Cubic', Curves.easeInOutCubic),
+  fastOutSlowIn('fastOutSlowIn', 'Fast Out Slow In', Curves.fastOutSlowIn),
+  decelerate('decelerate', 'Decelerate', Curves.decelerate),
+  bounceIn('bounceIn', 'Bounce In', Curves.bounceIn),
+  bounceOut('bounceOut', 'Bounce Out', Curves.bounceOut),
+  bounceInOut('bounceInOut', 'Bounce In Out', Curves.bounceInOut),
+  elasticOut('elasticOut', 'Elastic Out', Curves.elasticOut),
+  easeOutBack('easeOutBack', 'Ease Out Back', Curves.easeOutBack);
 
-  const AnimationCurvePreset(this.id, this.label);
+  const AnimationCurvePreset(this.id, this.label, this.curve);
 
+  /// Stable identifier used for storage.
   final String id;
   final String label;
 
-  static AnimationCurvePreset fromId(String id) {
-    for (final value in AnimationCurvePreset.values) {
-      if (value.id == id) {
-        return value;
-      }
-    }
-    return AnimationCurvePreset.system;
+  /// Curve to force, or null to keep each animation's own curve.
+  final Curve? curve;
+
+  static AnimationCurvePreset fromId(String? id) {
+    return values.firstWhere(
+      (AnimationCurvePreset preset) => preset.id == id,
+      orElse: () => AnimationCurvePreset.system,
+    );
   }
 }
 
-class DebugToolsState {
-  static const double defaultAnimationSpeedFactor = 1.0;
-  static const double defaultAnimationHighlightSensitivity = 18.0;
-  static const int defaultAnimationHighlightIntervalMs = 120;
-  static const int defaultAnimationHighlightDecayMs = 450;
-  static const double defaultAnimationHighlightOpacity = 0.45;
+/// Full-screen tools that open on top of the panel.
+enum LensPage { logs, network, device, animation }
 
-  final Color? currentColor;
-  final bool shouldShowToolsIndicator;
-  final bool shouldShowToolsPanel;
-  final bool shouldShowLogsScreen;
-  final bool shouldShowNetworkScreen;
-  final bool shouldShowColorPicker;
-  final bool shouldShowPerformanceOverlay;
-  final Map<String, dynamic> deviceData;
-  final bool shouldShowDeviceDetails;
-  final String? currentScreen;
-  final bool shouldShowScreenName;
-  final bool shouldShowRenderBoxDetails;
-  final bool shouldShowAnimationToolbox;
-  final double animationSpeedFactor;
-  final AnimationCurvePreset animationCurvePreset;
-  final bool shouldPauseAnimations;
-  final bool shouldDisableAnimations;
-  final bool shouldShowFrameTimingHud;
-  final bool shouldShowAnimationHighlights;
-  final bool shouldUseAnimationHighlightCompatibility;
-  final double animationHighlightSensitivity;
-  final int animationHighlightIntervalMs;
-  final int animationHighlightDecayMs;
-  final double animationHighlightOpacity;
-  final String? animationHighlightUnavailableReason;
-
-  const DebugToolsState({
-    this.currentColor,
-    this.shouldShowToolsIndicator = true,
-    this.shouldShowToolsPanel = false,
-    this.shouldShowLogsScreen = false,
-    this.shouldShowNetworkScreen = false,
-    this.shouldShowColorPicker = false,
-    this.shouldShowPerformanceOverlay = false,
-    this.deviceData = const {},
-    this.shouldShowDeviceDetails = false,
-    this.currentScreen,
-    this.shouldShowScreenName = false,
-    this.shouldShowRenderBoxDetails = false,
-    this.shouldShowAnimationToolbox = false,
-    this.animationSpeedFactor = defaultAnimationSpeedFactor,
-    this.animationCurvePreset = AnimationCurvePreset.system,
-    this.shouldPauseAnimations = false,
-    this.shouldDisableAnimations = false,
-    this.shouldShowFrameTimingHud = false,
-    this.shouldShowAnimationHighlights = false,
-    this.shouldUseAnimationHighlightCompatibility = false,
-    this.animationHighlightSensitivity = defaultAnimationHighlightSensitivity,
-    this.animationHighlightIntervalMs = defaultAnimationHighlightIntervalMs,
-    this.animationHighlightDecayMs = defaultAnimationHighlightDecayMs,
-    this.animationHighlightOpacity = defaultAnimationHighlightOpacity,
-    this.animationHighlightUnavailableReason,
+/// Everything the user can tune in the Animation Toolbox.
+@immutable
+class AnimationSettings {
+  const AnimationSettings({
+    this.speed = 1.0,
+    this.curve = AnimationCurvePreset.system,
+    this.isPaused = false,
+    this.isReduced = false,
+    this.showFrameTiming = false,
+    this.showHighlights = false,
+    this.highlightSensitivity = 18.0,
+    this.highlightIntervalMs = 120,
+    this.highlightDecayMs = 450,
+    this.highlightOpacity = 0.45,
   });
+
+  static const double minSpeed = 0.25;
+  static const double maxSpeed = 2.0;
+  static const double minSensitivity = 5;
+  static const double maxSensitivity = 60;
+  static const int minIntervalMs = 60;
+  static const int maxIntervalMs = 400;
+  static const int minDecayMs = 150;
+  static const int maxDecayMs = 1500;
+  static const double minOpacity = 0.1;
+  static const double maxOpacity = 0.9;
+
+  final double speed;
+  final AnimationCurvePreset curve;
+  final bool isPaused;
+  final bool isReduced;
+  final bool showFrameTiming;
+  final bool showHighlights;
+  final double highlightSensitivity;
+  final int highlightIntervalMs;
+  final int highlightDecayMs;
+  final double highlightOpacity;
+
+  /// Whether any setting changes how the app looks or moves right now.
+  bool get hasOverrides =>
+      speed != 1.0 ||
+      curve != AnimationCurvePreset.system ||
+      isPaused ||
+      isReduced ||
+      showFrameTiming ||
+      showHighlights;
+
+  AnimationSettings copyWith({
+    double? speed,
+    AnimationCurvePreset? curve,
+    bool? isPaused,
+    bool? isReduced,
+    bool? showFrameTiming,
+    bool? showHighlights,
+    double? highlightSensitivity,
+    int? highlightIntervalMs,
+    int? highlightDecayMs,
+    double? highlightOpacity,
+  }) {
+    return AnimationSettings(
+      speed: (speed ?? this.speed).clamp(minSpeed, maxSpeed),
+      curve: curve ?? this.curve,
+      isPaused: isPaused ?? this.isPaused,
+      isReduced: isReduced ?? this.isReduced,
+      showFrameTiming: showFrameTiming ?? this.showFrameTiming,
+      showHighlights: showHighlights ?? this.showHighlights,
+      highlightSensitivity: (highlightSensitivity ?? this.highlightSensitivity).clamp(
+        minSensitivity,
+        maxSensitivity,
+      ),
+      highlightIntervalMs: (highlightIntervalMs ?? this.highlightIntervalMs).clamp(
+        minIntervalMs,
+        maxIntervalMs,
+      ),
+      highlightDecayMs: (highlightDecayMs ?? this.highlightDecayMs).clamp(minDecayMs, maxDecayMs),
+      highlightOpacity: (highlightOpacity ?? this.highlightOpacity).clamp(minOpacity, maxOpacity),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is AnimationSettings &&
+      other.speed == speed &&
+      other.curve == curve &&
+      other.isPaused == isPaused &&
+      other.isReduced == isReduced &&
+      other.showFrameTiming == showFrameTiming &&
+      other.showHighlights == showHighlights &&
+      other.highlightSensitivity == highlightSensitivity &&
+      other.highlightIntervalMs == highlightIntervalMs &&
+      other.highlightDecayMs == highlightDecayMs &&
+      other.highlightOpacity == highlightOpacity;
+
+  @override
+  int get hashCode => Object.hash(
+    speed,
+    curve,
+    isPaused,
+    isReduced,
+    showFrameTiming,
+    showHighlights,
+    highlightSensitivity,
+    highlightIntervalMs,
+    highlightDecayMs,
+    highlightOpacity,
+  );
+}
+
+/// Immutable snapshot of the FlutterLens UI and its overlays.
+@immutable
+class DebugToolsState {
+  const DebugToolsState({
+    this.isPanelOpen = false,
+    this.page,
+    this.isPickingColor = false,
+    this.pickedColor,
+    this.debugPaint = false,
+    this.repaintRainbow = false,
+    this.performanceOverlay = false,
+    this.screenName = false,
+    this.sizeInspector = false,
+    this.currentScreen,
+    this.animation = const AnimationSettings(),
+    this.highlightFallbackReason,
+  });
+
+  final bool isPanelOpen;
+  final LensPage? page;
+  final bool isPickingColor;
+  final Color? pickedColor;
+  final bool debugPaint;
+  final bool repaintRainbow;
+  final bool performanceOverlay;
+  final bool screenName;
+  final bool sizeInspector;
+  final String? currentScreen;
+  final AnimationSettings animation;
+
+  /// Why the motion heatmap is replaced by the simpler activity glow, or null
+  /// when the heatmap works.
+  final String? highlightFallbackReason;
+
+  /// Whether any overlay or override is changing the app right now.
+  bool get hasActiveTools =>
+      debugPaint ||
+      repaintRainbow ||
+      performanceOverlay ||
+      screenName ||
+      sizeInspector ||
+      animation.hasOverrides;
 
   DebugToolsState copyWith({
-    Color? currentColor,
-    bool? shouldShowToolsIndicator,
-    bool? shouldShowToolsPanel,
-    bool? shouldShowLogsScreen,
-    bool? shouldShowNetworkScreen,
-    bool? shouldShowColorPicker,
-    bool? shouldShowPerformanceOverlay,
-    Map<String, dynamic>? deviceData,
-    bool? shouldShowDeviceDetails,
-    String? currentScreen,
-    bool? shouldShowScreenName,
-    bool? shouldShowRenderBoxDetails,
-    bool? shouldShowAnimationToolbox,
-    double? animationSpeedFactor,
-    AnimationCurvePreset? animationCurvePreset,
-    bool? shouldPauseAnimations,
-    bool? shouldDisableAnimations,
-    bool? shouldShowFrameTimingHud,
-    bool? shouldShowAnimationHighlights,
-    bool? shouldUseAnimationHighlightCompatibility,
-    double? animationHighlightSensitivity,
-    int? animationHighlightIntervalMs,
-    int? animationHighlightDecayMs,
-    double? animationHighlightOpacity,
-    Object? animationHighlightUnavailableReason = _sentinel,
+    bool? isPanelOpen,
+    Object? page = _unchanged,
+    bool? isPickingColor,
+    Object? pickedColor = _unchanged,
+    bool? debugPaint,
+    bool? repaintRainbow,
+    bool? performanceOverlay,
+    bool? screenName,
+    bool? sizeInspector,
+    Object? currentScreen = _unchanged,
+    AnimationSettings? animation,
+    Object? highlightFallbackReason = _unchanged,
   }) {
     return DebugToolsState(
-      currentColor: currentColor ?? this.currentColor,
-      shouldShowToolsIndicator: shouldShowToolsIndicator ?? this.shouldShowToolsIndicator,
-      shouldShowToolsPanel: shouldShowToolsPanel ?? this.shouldShowToolsPanel,
-      shouldShowLogsScreen: shouldShowLogsScreen ?? this.shouldShowLogsScreen,
-      shouldShowNetworkScreen: shouldShowNetworkScreen ?? this.shouldShowNetworkScreen,
-      shouldShowColorPicker: shouldShowColorPicker ?? this.shouldShowColorPicker,
-      shouldShowPerformanceOverlay: shouldShowPerformanceOverlay ?? this.shouldShowPerformanceOverlay,
-      deviceData: deviceData ?? this.deviceData,
-      shouldShowDeviceDetails: shouldShowDeviceDetails ?? this.shouldShowDeviceDetails,
-      currentScreen: currentScreen ?? this.currentScreen,
-      shouldShowScreenName: shouldShowScreenName ?? this.shouldShowScreenName,
-      shouldShowRenderBoxDetails: shouldShowRenderBoxDetails ?? this.shouldShowRenderBoxDetails,
-      shouldShowAnimationToolbox: shouldShowAnimationToolbox ?? this.shouldShowAnimationToolbox,
-      animationSpeedFactor: animationSpeedFactor ?? this.animationSpeedFactor,
-      animationCurvePreset: animationCurvePreset ?? this.animationCurvePreset,
-      shouldPauseAnimations: shouldPauseAnimations ?? this.shouldPauseAnimations,
-      shouldDisableAnimations: shouldDisableAnimations ?? this.shouldDisableAnimations,
-      shouldShowFrameTimingHud: shouldShowFrameTimingHud ?? this.shouldShowFrameTimingHud,
-      shouldShowAnimationHighlights: shouldShowAnimationHighlights ?? this.shouldShowAnimationHighlights,
-      shouldUseAnimationHighlightCompatibility:
-          shouldUseAnimationHighlightCompatibility ?? this.shouldUseAnimationHighlightCompatibility,
-      animationHighlightSensitivity: animationHighlightSensitivity ?? this.animationHighlightSensitivity,
-      animationHighlightIntervalMs: animationHighlightIntervalMs ?? this.animationHighlightIntervalMs,
-      animationHighlightDecayMs: animationHighlightDecayMs ?? this.animationHighlightDecayMs,
-      animationHighlightOpacity: animationHighlightOpacity ?? this.animationHighlightOpacity,
-      animationHighlightUnavailableReason: identical(animationHighlightUnavailableReason, _sentinel)
-          ? this.animationHighlightUnavailableReason
-          : animationHighlightUnavailableReason as String?,
-    );
-  }
-
-  DebugToolsState clearColor() {
-    return DebugToolsState(
-      currentColor: null,
-      shouldShowToolsIndicator: shouldShowToolsIndicator,
-      shouldShowToolsPanel: shouldShowToolsPanel,
-      shouldShowLogsScreen: shouldShowLogsScreen,
-      shouldShowNetworkScreen: shouldShowNetworkScreen,
-      shouldShowColorPicker: shouldShowColorPicker,
-      shouldShowPerformanceOverlay: shouldShowPerformanceOverlay,
-      deviceData: deviceData,
-      shouldShowDeviceDetails: shouldShowDeviceDetails,
-      currentScreen: currentScreen,
-      shouldShowScreenName: shouldShowScreenName,
-      shouldShowRenderBoxDetails: shouldShowRenderBoxDetails,
-      shouldShowAnimationToolbox: shouldShowAnimationToolbox,
-      animationSpeedFactor: animationSpeedFactor,
-      animationCurvePreset: animationCurvePreset,
-      shouldPauseAnimations: shouldPauseAnimations,
-      shouldDisableAnimations: shouldDisableAnimations,
-      shouldShowFrameTimingHud: shouldShowFrameTimingHud,
-      shouldShowAnimationHighlights: shouldShowAnimationHighlights,
-      shouldUseAnimationHighlightCompatibility: shouldUseAnimationHighlightCompatibility,
-      animationHighlightSensitivity: animationHighlightSensitivity,
-      animationHighlightIntervalMs: animationHighlightIntervalMs,
-      animationHighlightDecayMs: animationHighlightDecayMs,
-      animationHighlightOpacity: animationHighlightOpacity,
-      animationHighlightUnavailableReason: animationHighlightUnavailableReason,
-    );
-  }
-
-  DebugToolsState resetAnimationToolboxSettings() {
-    return copyWith(
-      animationSpeedFactor: defaultAnimationSpeedFactor,
-      animationCurvePreset: AnimationCurvePreset.system,
-      shouldPauseAnimations: false,
-      shouldDisableAnimations: false,
-      shouldShowFrameTimingHud: false,
-      shouldShowAnimationHighlights: false,
-      shouldUseAnimationHighlightCompatibility: false,
-      animationHighlightSensitivity: defaultAnimationHighlightSensitivity,
-      animationHighlightIntervalMs: defaultAnimationHighlightIntervalMs,
-      animationHighlightDecayMs: defaultAnimationHighlightDecayMs,
-      animationHighlightOpacity: defaultAnimationHighlightOpacity,
-      animationHighlightUnavailableReason: null,
+      isPanelOpen: isPanelOpen ?? this.isPanelOpen,
+      page: identical(page, _unchanged) ? this.page : page as LensPage?,
+      isPickingColor: isPickingColor ?? this.isPickingColor,
+      pickedColor: identical(pickedColor, _unchanged) ? this.pickedColor : pickedColor as Color?,
+      debugPaint: debugPaint ?? this.debugPaint,
+      repaintRainbow: repaintRainbow ?? this.repaintRainbow,
+      performanceOverlay: performanceOverlay ?? this.performanceOverlay,
+      screenName: screenName ?? this.screenName,
+      sizeInspector: sizeInspector ?? this.sizeInspector,
+      currentScreen: identical(currentScreen, _unchanged)
+          ? this.currentScreen
+          : currentScreen as String?,
+      animation: animation ?? this.animation,
+      highlightFallbackReason: identical(highlightFallbackReason, _unchanged)
+          ? this.highlightFallbackReason
+          : highlightFallbackReason as String?,
     );
   }
 }
 
-const Object _sentinel = Object();
-
-final ValueNotifier<DebugToolsState> state = ValueNotifier<DebugToolsState>(const DebugToolsState());
-
-class RenderBoxInfo {
-  final RenderBox targetRenderBox;
-  final RenderBox? containerRenderBox;
-  final Offset overlayOffset;
-
-  RenderBoxInfo({
-    required this.targetRenderBox,
-    this.containerRenderBox,
-    this.overlayOffset = Offset.zero,
-  });
-
-  Rect get targetRect => getRectFromRenderBox(targetRenderBox)!;
-  Rect get targetRectShifted => targetRect.shift(-overlayOffset);
-  Rect? get containerRect => containerRenderBox != null ? getRectFromRenderBox(containerRenderBox!) : null;
-
-  Rect? getRectFromRenderBox(RenderBox renderBox) {
-    return renderBox.attached ? (renderBox.localToGlobal(Offset.zero)) & renderBox.size : null;
-  }
-
-  double? get paddingLeft => paddingRectLeft?.width;
-  double? get paddingRight => paddingRectRight?.width;
-  double? get paddingTop => paddingRectTop?.height;
-  double? get paddingBottom => paddingRectBottom?.height;
-  double? get paddingHorizontal => (paddingLeft ?? 0) + (paddingRight ?? 0);
-  double? get paddingVertical => (paddingTop ?? 0) + (paddingBottom ?? 0);
-
-  Rect get paddingRect => Rect.fromLTRB(paddingLeft ?? 0, paddingTop ?? 0, paddingRight ?? 0, paddingBottom ?? 0);
-
-  Rect? get paddingRectLeft => containerRect != null
-      ? Rect.fromLTRB(containerRect!.left, containerRect!.top, targetRect.left, containerRect!.bottom)
-      : null;
-
-  Rect? get paddingRectTop => containerRect != null
-      ? Rect.fromLTRB(targetRect.left, containerRect!.top, targetRect.right, targetRect.top)
-      : null;
-
-  Rect? get paddingRectRight => containerRect != null
-      ? Rect.fromLTRB(targetRect.right, containerRect!.top, containerRect!.right, containerRect!.bottom)
-      : null;
-
-  Rect? get paddingRectBottom => containerRect != null
-      ? Rect.fromLTRB(targetRect.left, targetRect.bottom, targetRect.right, containerRect!.bottom)
-      : null;
-}
+const Object _unchanged = Object();

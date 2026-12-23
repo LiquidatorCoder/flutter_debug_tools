@@ -1,7 +1,7 @@
 import 'dart:io';
 
-import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_debug_tools/src/network_capture/debug_network_capture_io.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('_DebugHttpClient property forwarding', () {

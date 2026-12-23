@@ -1,233 +1,236 @@
-import 'dart:ui';
+import 'dart:ui' show lerpDouble;
 
-import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
-import 'package:flutter_debug_tools/src/state/debug_tools_state.dart';
-import 'package:flutter_debug_tools/src/utils/device_info_manager.dart';
-import 'package:flutter_debug_tools/src/utils/shared_prefs_manager.dart';
+import 'package:flutter/physics.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_debug_tools/src/state/lens_controller.dart';
+import 'package:flutter_debug_tools/src/view/kit/lens_tokens.dart';
 
-/// Draggable edge tray that opens debug tools.
+/// Edge tray that opens the tools. Drag it along an edge or to the other side.
 class DebugIndicator extends StatefulWidget {
-  final VoidCallback toggleTools;
-
   const DebugIndicator({
     super.key,
-    required this.toggleTools,
+    required this.isVisible,
+    required this.hasActiveTools,
+    required this.onOpen,
   });
+
+  final bool isVisible;
+
+  /// Shows a dot, so a forgotten slow-motion setting is not mistaken for a bug.
+  final bool hasActiveTools;
+  final VoidCallback onOpen;
 
   @override
   State<DebugIndicator> createState() => _DebugIndicatorState();
 }
 
-class _DebugIndicatorState extends State<DebugIndicator> {
-  final DeviceInfoManager deviceInfoManager = DeviceInfoManager.instance;
+class _DebugIndicatorState extends State<DebugIndicator> with SingleTickerProviderStateMixin {
+  static const double _touchSize = 48;
+  static const double _iconSize = 34;
+  static const double _margin = 12;
 
-  static const double _trayWidth = 48;
-  static const double _trayHeight = 48;
+  /// Moves the tray from [_from] to its resting place after a drag.
+  late final AnimationController _settle = AnimationController.unbounded(vsync: this, value: 1);
 
-  double? _trayTop;
-  bool _trayPressed = false;
+  /// Top-left corner while dragging or settling, null when docked.
+  Offset? _dragPosition;
+  Offset _from = Offset.zero;
+  bool _isPressed = false;
 
   @override
   void initState() {
     super.initState();
-    _initValues();
-    _initDeviceData();
-  }
-
-  void _initValues() {
-    final prefs = SharedPrefsManager.instance;
-    prefs.getBool("debugPaintSizeEnabled").then((value) {
-      debugPaintSizeEnabled = value == true;
-    });
-    prefs.getBool("debugRepaintTextRainbowEnabled").then((value) {
-      debugRepaintTextRainbowEnabled = value == true;
-    });
-    prefs.getBool("showPerformanceOverlay").then((value) {
-      state.value = state.value.copyWith(shouldShowPerformanceOverlay: value == true);
-    });
-    prefs.getBool("shouldShowScreenName").then((value) {
-      state.value = state.value.copyWith(shouldShowScreenName: value == true);
-    });
-    prefs.getDouble("animationSpeedFactor").then((value) {
-      if (value == null) return;
-      state.value = state.value.copyWith(animationSpeedFactor: value.clamp(0.25, 2.0));
-    });
-    prefs.getString("animationCurvePreset").then((value) {
-      if (value == null) return;
-      state.value = state.value.copyWith(animationCurvePreset: AnimationCurvePreset.fromId(value));
-    });
-    prefs.getBool("shouldPauseAnimations").then((value) {
-      state.value = state.value.copyWith(shouldPauseAnimations: value == true);
-    });
-    prefs.getBool("shouldDisableAnimations").then((value) {
-      state.value = state.value.copyWith(shouldDisableAnimations: value == true);
-    });
-    prefs.getBool("shouldShowFrameTimingHud").then((value) {
-      state.value = state.value.copyWith(shouldShowFrameTimingHud: value == true);
-    });
-    prefs.getDouble("animationHighlightSensitivity").then((value) {
-      if (value == null) return;
-      state.value = state.value.copyWith(animationHighlightSensitivity: value.clamp(5.0, 60.0));
-    });
-    prefs.getInt("animationHighlightIntervalMs").then((value) {
-      if (value == null) return;
-      state.value = state.value.copyWith(animationHighlightIntervalMs: value.clamp(60, 400));
-    });
-    prefs.getInt("animationHighlightDecayMs").then((value) {
-      if (value == null) return;
-      state.value = state.value.copyWith(animationHighlightDecayMs: value.clamp(150, 1500));
-    });
-    prefs.getDouble("animationHighlightOpacity").then((value) {
-      if (value == null) return;
-      state.value = state.value.copyWith(animationHighlightOpacity: value.clamp(0.1, 0.9));
+    _settle.addStatusListener((AnimationStatus status) {
+      if (status.isCompleted && mounted) {
+        setState(() => _dragPosition = null);
+      }
     });
   }
 
-  Future<void> _initDeviceData() async {
-    final deviceData = await deviceInfoManager.getDeviceDetails();
-    state.value = state.value.copyWith(deviceData: deviceData);
+  @override
+  void dispose() {
+    _settle.dispose();
+    super.dispose();
+  }
 
-    final shouldRestoreHighlights = await SharedPrefsManager.instance.getBool("shouldShowAnimationHighlights") == true;
-    if (!shouldRestoreHighlights) {
-      return;
+  Offset _dockedPosition(Size area) {
+    final ({bool isLeft, double fraction}) dock = LensController.instance.trayPosition;
+    final double range = _verticalRange(area);
+    return Offset(dock.isLeft ? 0 : area.width - _touchSize, _margin + dock.fraction * range);
+  }
+
+  double _verticalRange(Size area) =>
+      (area.height - _touchSize - _margin * 2).clamp(0.0, double.infinity);
+
+  Offset _currentPosition(Size area) {
+    final Offset? drag = _dragPosition;
+    final Offset docked = _dockedPosition(area);
+    if (drag == null) {
+      return docked;
     }
-
-    final reason = _knownUnsafeHighlightReason(deviceData);
-    if (reason != null) {
-      state.value = state.value.copyWith(
-        shouldShowAnimationHighlights: false,
-        shouldUseAnimationHighlightCompatibility: true,
-        animationHighlightUnavailableReason: reason,
-      );
-      return;
+    if (!_settle.isAnimating) {
+      return drag;
     }
-
-    state.value = state.value.copyWith(
-      shouldShowAnimationHighlights: true,
-      shouldUseAnimationHighlightCompatibility: false,
-      animationHighlightUnavailableReason: null,
+    return Offset(
+      lerpDouble(_from.dx, docked.dx, _settle.value)!,
+      lerpDouble(_from.dy, docked.dy, _settle.value)!,
     );
   }
 
-  String? _knownUnsafeHighlightReason(Map<String, dynamic> data) {
-    final sdk = int.tryParse((data['SDK Version']?.toString() ?? '').trim());
-
-    if (sdk != null && sdk <= 31) {
-      return 'Using compatibility highlight mode on Android 12 and below to avoid a known Impeller capture crash.';
-    }
-
-    return null;
+  void _onPanUpdate(DragUpdateDetails details, Size area) {
+    final Offset next = _currentPosition(area) + details.delta;
+    _settle.stop();
+    setState(() {
+      _dragPosition = Offset(
+        next.dx.clamp(0.0, area.width - _touchSize),
+        next.dy.clamp(_margin, _margin + _verticalRange(area)),
+      );
+    });
   }
 
-  double _clampTop(double top, double maxHeight) {
-    const double minTop = 12;
-    final double maxTop = (maxHeight - _trayHeight - 12).clamp(minTop, maxHeight);
-    return top.clamp(minTop, maxTop);
+  void _onPanEnd(DragEndDetails details, Size area) {
+    final Offset position = _dragPosition ?? _dockedPosition(area);
+    final Offset velocity = details.velocity.pixelsPerSecond;
+    // Aim for where the throw would land, not for where the finger let go.
+    final double landingX = position.dx + _touchSize / 2 + velocity.dx * 0.15;
+    final double landingY = position.dy + velocity.dy * 0.12;
+    final double range = _verticalRange(area);
+    LensController.instance.setTrayPosition(
+      isLeft: landingX < area.width / 2,
+      fraction: range == 0 ? 0 : ((landingY - _margin) / range).clamp(0.0, 1.0),
+    );
+    setState(() {
+      _isPressed = false;
+      _from = position;
+      _dragPosition = position;
+    });
+    if (LensMotion.isReduced(context)) {
+      setState(() => _dragPosition = null);
+      return;
+    }
+    _settle.animateWith(SpringSimulation(LensMotion.spring, 0, 1, 0, snapToEnd: true));
   }
 
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-      top: false,
-      bottom: false,
-      child: RepaintBoundary(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            _trayTop ??= _clampTop(
-              constraints.maxHeight * 0.45 - (_trayHeight / 2),
-              constraints.maxHeight,
-            );
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          final Size area = constraints.biggest;
+          return AnimatedBuilder(
+            animation: _settle,
+            builder: (BuildContext context, Widget? child) {
+              final Offset position = _currentPosition(area);
+              return Stack(
+                children: <Widget>[
+                  Positioned(left: position.dx, top: position.dy, child: _buildTray(area)),
+                ],
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
 
-            return Stack(
-              children: [
-                Positioned(
-                  right: -10,
-                  top: _trayTop,
-                  child: TweenAnimationBuilder<double>(
-                    tween: Tween(begin: 20, end: 0),
-                    duration: const Duration(milliseconds: 500),
-                    curve: const Cubic(0.16, 1.0, 0.3, 1.0),
-                    builder: (context, value, child) {
-                      return Opacity(
-                        opacity: 1 - (value / 20),
-                        child: Transform.translate(
-                          offset: Offset(value + (_trayPressed ? 3 : 0), 0),
-                          child: child,
-                        ),
-                      );
-                    },
-                    child: GestureDetector(
-                      onTap: widget.toggleTools,
-                      onTapDown: (_) => setState(() => _trayPressed = true),
-                      onTapUp: (_) => setState(() => _trayPressed = false),
-                      onTapCancel: () => setState(() => _trayPressed = false),
-                      onVerticalDragUpdate: (details) {
-                        setState(() {
-                          _trayTop = _clampTop(
-                            (_trayTop ?? 0) + details.delta.dy,
-                            constraints.maxHeight,
-                          );
-                        });
-                      },
-                      child: const _DebugTray(width: _trayWidth, height: _trayHeight),
+  Widget _buildTray(Size area) {
+    final bool isLeft = _dragPosition == null
+        ? LensController.instance.trayPosition.isLeft
+        : _dragPosition!.dx < area.width / 2;
+    final bool isReduced = LensMotion.isReduced(context);
+    final double hiddenShift = widget.isVisible || isReduced ? 0 : (isLeft ? -1 : 1);
+
+    return IgnorePointer(
+      ignoring: !widget.isVisible,
+      child: AnimatedSlide(
+        offset: Offset(hiddenShift.toDouble(), 0),
+        duration: widget.isVisible ? LensMotion.enter : LensMotion.exit,
+        curve: LensMotion.easeOut,
+        child: AnimatedOpacity(
+          opacity: widget.isVisible ? 1 : 0,
+          duration: LensMotion.quick,
+          child: Semantics(
+            container: true,
+            button: true,
+            label: 'Open FlutterLens',
+            value: widget.hasActiveTools ? 'Tools are active' : null,
+            onTap: widget.onOpen,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              excludeFromSemantics: true,
+              onTap: widget.onOpen,
+              onTapDown: (_) => setState(() => _isPressed = true),
+              onTapUp: (_) => setState(() => _isPressed = false),
+              onTapCancel: () => setState(() => _isPressed = false),
+              onPanUpdate: (DragUpdateDetails details) => _onPanUpdate(details, area),
+              onPanEnd: (DragEndDetails details) => _onPanEnd(details, area),
+              child: SizedBox.square(
+                dimension: _touchSize,
+                child: AnimatedAlign(
+                  duration: LensMotion.quick,
+                  alignment: isLeft ? Alignment.centerLeft : Alignment.centerRight,
+                  child: AnimatedScale(
+                    scale: _isPressed && !isReduced ? 0.92 : 1,
+                    duration: LensMotion.press,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: <Widget>[
+                        const LensLogo(size: _iconSize),
+                        if (widget.hasActiveTools)
+                          Positioned(
+                            top: -4,
+                            left: isLeft ? null : -4,
+                            right: isLeft ? -4 : null,
+                            child: Container(
+                              width: 13,
+                              height: 13,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: LensColors.orange,
+                                border: Border.all(color: LensColors.background, width: 2),
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                 ),
-              ],
-            );
-          },
+              ),
+            ),
+          ),
         ),
       ),
     );
   }
 }
 
-class _DebugTray extends StatelessWidget {
-  final double width;
-  final double height;
+/// FlutterLens icon with a soft glow.
+class LensLogo extends StatelessWidget {
+  const LensLogo({super.key, required this.size});
 
-  const _DebugTray({required this.width, required this.height});
+  final double size;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: width,
-      height: height,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          ImageFiltered(
-              imageFilter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-              child: const ClipRRect(
-                borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(10),
-                  bottomLeft: Radius.circular(10),
-                ),
-                child: Image(
-                  image: AssetImage(
-                    'assets/images/icon.png',
-                    package: 'flutter_debug_tools',
-                  ),
-                  width: 34,
-                  height: 34,
-                ),
-              )),
-          const ClipRRect(
-            borderRadius: BorderRadius.only(
-              topLeft: Radius.circular(10),
-              bottomLeft: Radius.circular(10),
-            ),
-            child: Image(
-              image: AssetImage(
-                'assets/images/icon.png',
-                package: 'flutter_debug_tools',
-              ),
-              width: 34,
-              height: 34,
-            ),
-          ),
+    final int cacheSize = (size * MediaQuery.devicePixelRatioOf(context)).ceil();
+    return DecoratedBox(
+      // A shadow costs far less than the blurred copy of the image it replaces.
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(size * 0.28),
+        boxShadow: <BoxShadow>[
+          BoxShadow(color: LensColors.pink.withValues(alpha: 0.4), blurRadius: size * 0.35),
         ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(size * 0.28),
+        child: Image.asset(
+          'assets/images/icon.png',
+          package: 'flutter_debug_tools',
+          width: size,
+          height: size,
+          cacheWidth: cacheSize,
+          excludeFromSemantics: true,
+        ),
       ),
     );
   }
