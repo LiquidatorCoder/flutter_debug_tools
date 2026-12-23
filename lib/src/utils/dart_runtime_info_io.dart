@@ -1,7 +1,7 @@
 import 'dart:io';
 
+/// Dart version of the running VM, without build details.
 String getDartRuntimeVersion() {
   final String version = Platform.version;
-  if (version.isEmpty) return 'runtime';
-  return version.split(' ').first;
+  return version.isEmpty ? 'unknown' : version.split(' ').first;
 }

@@ -1,3 +1,63 @@
+## 2.1.0
+
+A rebuild of the capture layer and the whole UI. Existing code keeps working. The minimum is now Flutter 3.35 (Dart 3.9).
+
+**Security**
+
+- **Secrets are hidden by default.** Authorization headers, cookies, API keys, tokens and passwords are replaced with `REDACTED` when a request is captured. They are never stored, shown or copied. Adjust this with `DebugNetworkStore.instance.redaction`.
+- **`isEnabled: false` now really turns everything off.** Error hooks and HTTP hooks are removed, and captured data is cleared. Before, release builds kept recording logs and requests in memory.
+- `DebugLogCapture.runApp` accepts `isEnabled` to skip capture from the first line of `main()`.
+
+**Fixed**
+
+- Requests made with Dio, `NetworkImage` and any client that sets `connectionTimeout`, `autoUncompress`, `badCertificateCallback` or `findProxy` no longer crash. Thanks to sinduke for [#3](https://github.com/LiquidatorCoder/flutter_debug_tools/pull/3).
+- Turning on Size info no longer resets the state of your app.
+- Size info no longer crashes when the inspected widget goes away.
+- Failed connections and DNS errors show up in the Network Inspector.
+- Response bodies are recorded no matter how the app reads the stream, and binary bodies are no longer shown as broken text.
+- Logging during a build with the log viewer open no longer throws.
+- The back button and the back gesture close FlutterLens first, not your screen.
+- "Copied" confirmations are visible.
+- Repaint rainbow colors all repaints. Before, it only covered text.
+- Debug paint and the rainbow apply to the whole screen immediately.
+- The system's reduced motion setting is respected.
+- FPS follows the display's real refresh rate, and the frame HUD no longer causes frames of its own.
+- The motion heatmap no longer turns itself off in debug builds.
+- An error is one log entry with its stack trace, not two. A `debugPrint` message with several lines is one entry too.
+
+**New**
+
+- Search in logs and requests, with a count on every filter.
+- Lists stay in place while you read. New items wait behind a "3 new logs" button.
+- Copy a request as cURL, and copy the URL, headers or body one by one.
+- Formatted JSON, and request details that update when the response arrives.
+- The color picker freezes the screen and shows a magnifier. Drag to aim, release to pick, or cancel.
+- Size info shows the widget type, constraints, position and text style. Tap again to select what is around an element.
+- Curves are drawn as graphs. FPS comes with a graph of recent frames.
+- Device details for macOS, Windows, Linux and web, plus refresh rate, safe area, text scale and locale.
+- The tray can be dragged to either side, remembers its place, and shows a dot while a tool is active.
+- The frame timing card can be dragged to any corner. Tap it to make it smaller.
+- Error and failure badges in the panel, and a button to turn all tools off.
+- `DebugLogEntry.stackTrace`, `DebugNetworkStore.updateRequest`, `DebugNetworkRedaction`, and `isCapturing` on both stores.
+
+**Design and accessibility**
+
+- New look with larger text, better contrast and 44 px touch targets.
+- Sheets follow your finger and settle with a spring. Everything can be interrupted, and reduced motion is respected.
+- Labels for screen readers, keyboard focus, and layouts that hold up with large text and on small phones.
+
+**Performance**
+
+- Using the tools no longer rebuilds your app.
+- The motion heatmap reads far fewer pixels per sample.
+- Logging is cheap: the list is only copied when something is listening, once per burst.
+- The download is much smaller.
+
+**Good to know**
+
+- `DebugLogStore.logs` and `DebugNetworkStore.entries` now hold unmodifiable lists, and listeners are notified asynchronously.
+- The package no longer depends on Material, so it has no deprecation warnings on Flutter 3.47 and later.
+
 ## 2.0.5
 
 - **Fixes:** Fixed app reset behavior in the Color Picker flow and adjusted sheet height behavior.

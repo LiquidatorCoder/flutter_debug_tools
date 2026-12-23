@@ -1,990 +1,563 @@
 import 'dart:async';
+import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_debug_tools/src/state/debug_tools_state.dart';
-import 'package:flutter_debug_tools/src/view/debug_tools_panel_styles.dart';
-import 'package:flutter_debug_tools/src/view/flutter_lens_theme.dart';
+import 'package:flutter_debug_tools/src/state/lens_controller.dart';
+import 'package:flutter_debug_tools/src/view/kit/lens_controls.dart';
+import 'package:flutter_debug_tools/src/view/kit/lens_surfaces.dart';
+import 'package:flutter_debug_tools/src/view/kit/lens_tokens.dart';
 
-class DebugAnimationToolboxSheet extends StatelessWidget {
-  const DebugAnimationToolboxSheet({
-    super.key,
-    required this.stateValue,
-    required this.onClose,
-    required this.onReset,
-    required this.onAnimationSpeedChanged,
-    required this.onAnimationCurvePresetChanged,
-    required this.onPauseAnimationsChanged,
-    required this.onDisableAnimationsChanged,
-    required this.onFrameTimingHudChanged,
-    required this.onHighlightAnimationsChanged,
-    required this.onHighlightSensitivityChanged,
-    required this.onHighlightIntervalChanged,
-    required this.onHighlightDecayChanged,
-    required this.onHighlightOpacityChanged,
-  });
+/// Speed, pause, curve and highlight controls for the app's animations.
+class DebugAnimationToolboxPage extends StatelessWidget {
+  const DebugAnimationToolboxPage({super.key, required this.state, required this.onClose});
 
-  final DebugToolsState stateValue;
+  final DebugToolsState state;
   final VoidCallback onClose;
-  final VoidCallback onReset;
-  final ValueChanged<double> onAnimationSpeedChanged;
-  final ValueChanged<AnimationCurvePreset> onAnimationCurvePresetChanged;
-  final ValueChanged<bool> onPauseAnimationsChanged;
-  final ValueChanged<bool> onDisableAnimationsChanged;
-  final ValueChanged<bool> onFrameTimingHudChanged;
-  final ValueChanged<bool> onHighlightAnimationsChanged;
-  final ValueChanged<double> onHighlightSensitivityChanged;
-  final ValueChanged<int> onHighlightIntervalChanged;
-  final ValueChanged<int> onHighlightDecayChanged;
-  final ValueChanged<double> onHighlightOpacityChanged;
 
   @override
   Widget build(BuildContext context) {
-    return Theme(
-      data: flutterLensTheme(context),
-      child: Scaffold(
-        backgroundColor: DebugToolsPanelStyles.sheetFill,
-        body: SafeArea(
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                    child: Text(
-                      'Animation Toolbox',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.2,
-                        color: DebugToolsPanelStyles.textPrimary,
-                        fontFamily: flutterLensFontFamily,
-                      ),
-                    ),
-                  ),
-                  const Spacer(),
-                  _TextActionButton(
-                    label: 'Reset',
-                    onTap: onReset,
-                  ),
-                  const SizedBox(width: 8),
-                  _HeaderIconButton(
-                    icon: Icons.clear_rounded,
-                    onTap: onClose,
-                  ),
-                  const SizedBox(width: 16),
-                ],
-              ),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                  children: [
-                    _SectionCard(
-                      title: 'GLOBAL CONTROLS',
-                      icon: Icons.tune_rounded,
-                      accentColor: const Color(0xFFF7A250),
-                      child: Column(
-                        children: [
-                          _SliderTile(
-                            label: 'Animation Speed',
-                            description: 'Scales app animation duration globally (lower is slower, higher is faster).',
-                            valueLabel: '${stateValue.animationSpeedFactor.toStringAsFixed(2)}x',
-                            min: 0.25,
-                            max: 2.0,
-                            divisions: 35,
-                            value: stateValue.animationSpeedFactor,
-                            onChanged: onAnimationSpeedChanged,
-                          ),
-                          const SizedBox(height: 10),
-                          _SwitchTile(
-                            title: 'Pause Animations',
-                            subtitle: 'Stops active tickers app-wide.',
-                            value: stateValue.shouldPauseAnimations,
-                            onChanged: onPauseAnimationsChanged,
-                          ),
-                          const SizedBox(height: 8),
-                          _SwitchTile(
-                            title: 'Disable Animations',
-                            subtitle: 'Requests reduced motion behavior.',
-                            value: stateValue.shouldDisableAnimations,
-                            onChanged: onDisableAnimationsChanged,
-                          ),
-                          const SizedBox(height: 8),
-                          _SwitchTile(
-                            title: 'Frame Timing HUD',
-                            subtitle: 'Shows FPS, avg frame time, and worst frame time.',
-                            value: stateValue.shouldShowFrameTimingHud,
-                            onChanged: onFrameTimingHudChanged,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    _SectionCard(
-                      title: 'ANIMATION HIGHLIGHT',
-                      icon: Icons.blur_on_rounded,
-                      accentColor: const Color(0xFFE24A79),
-                      child: Column(
-                        children: [
-                          _SwitchTile(
-                            title: 'Highlight Animated Regions',
-                            subtitle: stateValue.shouldUseAnimationHighlightCompatibility
-                                ? 'Compatibility mode: shows frame activity safely.'
-                                : 'Shows a heatmap where frames change.',
-                            value: stateValue.shouldShowAnimationHighlights ||
-                                stateValue.shouldUseAnimationHighlightCompatibility,
-                            onChanged: onHighlightAnimationsChanged,
-                          ),
-                          if (stateValue.animationHighlightUnavailableReason != null) ...[
-                            const SizedBox(height: 8),
-                            _NoticeTile(
-                              message: stateValue.animationHighlightUnavailableReason!,
-                            ),
-                          ],
-                          const SizedBox(height: 10),
-                          _SliderTile(
-                            label: 'Sensitivity',
-                            description: 'Controls how much pixel change is needed before a region is highlighted.',
-                            valueLabel: stateValue.animationHighlightSensitivity.toStringAsFixed(0),
-                            min: 5,
-                            max: 60,
-                            divisions: 55,
-                            value: stateValue.animationHighlightSensitivity,
-                            onChanged: onHighlightSensitivityChanged,
-                          ),
-                          const SizedBox(height: 10),
-                          _SliderTile(
-                            label: 'Sample Interval',
-                            description:
-                                'How often highlight sampling runs (lower is more responsive, higher is lighter).',
-                            valueLabel: '${stateValue.animationHighlightIntervalMs}ms',
-                            min: 60,
-                            max: 400,
-                            divisions: 34,
-                            value: stateValue.animationHighlightIntervalMs.toDouble(),
-                            onChanged: (value) => onHighlightIntervalChanged(value.round()),
-                          ),
-                          const SizedBox(height: 10),
-                          _SliderTile(
-                            label: 'Trail Decay',
-                            description: 'How long highlighted regions remain visible before fading out.',
-                            valueLabel: '${stateValue.animationHighlightDecayMs}ms',
-                            min: 150,
-                            max: 1500,
-                            divisions: 45,
-                            value: stateValue.animationHighlightDecayMs.toDouble(),
-                            onChanged: (value) => onHighlightDecayChanged(value.round()),
-                          ),
-                          const SizedBox(height: 10),
-                          _SliderTile(
-                            label: 'Overlay Opacity',
-                            description: 'Adjusts visibility strength of the highlight overlay on top of your UI.',
-                            valueLabel: stateValue.animationHighlightOpacity.toStringAsFixed(2),
-                            min: 0.1,
-                            max: 0.9,
-                            divisions: 40,
-                            value: stateValue.animationHighlightOpacity,
-                            onChanged: onHighlightOpacityChanged,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    _SectionCard(
-                      title: 'GLOBAL CURVES OVERRIDE',
-                      icon: Icons.multiline_chart_rounded,
-                      accentColor: const Color(0xFFE24A79),
-                      child: _CurvePresetSelector(
-                        selected: stateValue.animationCurvePreset,
-                        onChanged: onAnimationCurvePresetChanged,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    _SectionCard(
-                      title: 'TICKER INSPECTOR',
-                      icon: Icons.query_stats_rounded,
-                      accentColor: const Color(0xFF4ADE80),
-                      child: _TickerInspector(
-                        stateValue: stateValue,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
+    final LensController controller = LensController.instance;
+    final AnimationSettings settings = state.animation;
+    void change(AnimationSettings next) => controller.setAnimation(next);
 
-class _CurvePresetSelector extends StatefulWidget {
-  const _CurvePresetSelector({
-    required this.selected,
-    required this.onChanged,
-  });
-
-  final AnimationCurvePreset selected;
-  final ValueChanged<AnimationCurvePreset> onChanged;
-
-  @override
-  State<_CurvePresetSelector> createState() => _CurvePresetSelectorState();
-}
-
-class _CurvePresetSelectorState extends State<_CurvePresetSelector> with SingleTickerProviderStateMixin {
-  late final AnimationController _previewController;
-
-  @override
-  void initState() {
-    super.initState();
-    _previewController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1400),
-    )..repeat(reverse: true);
-  }
-
-  @override
-  void dispose() {
-    _previewController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _previewController,
-      builder: (context, _) {
-        return Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            color: Colors.white.withValues(alpha: 0.03),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Affects animations that opt into FlutterLens curve scope.',
-                style: TextStyle(
-                  fontSize: 10,
-                  color: Colors.white70,
-                  fontFamily: flutterLensFontFamily,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Column(
-                children: [
-                  for (final preset in AnimationCurvePreset.values)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: _CurvePresetRow(
-                        label: preset.label,
-                        curve: _curveForPreset(preset),
-                        progress: _previewController.value,
-                        isSelected: preset == widget.selected,
-                        onTap: () => widget.onChanged(preset),
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Curve _curveForPreset(AnimationCurvePreset preset) {
-    switch (preset) {
-      case AnimationCurvePreset.system:
-        return Curves.easeInOut;
-      case AnimationCurvePreset.linear:
-        return Curves.linear;
-      case AnimationCurvePreset.easeIn:
-        return Curves.easeIn;
-      case AnimationCurvePreset.easeOut:
-        return Curves.easeOut;
-      case AnimationCurvePreset.easeInOut:
-        return Curves.easeInOut;
-      case AnimationCurvePreset.easeInCubic:
-        return Curves.easeInCubic;
-      case AnimationCurvePreset.easeOutCubic:
-        return Curves.easeOutCubic;
-      case AnimationCurvePreset.easeInOutCubic:
-        return Curves.easeInOutCubic;
-      case AnimationCurvePreset.fastOutSlowIn:
-        return Curves.fastOutSlowIn;
-      case AnimationCurvePreset.decelerate:
-        return Curves.decelerate;
-      case AnimationCurvePreset.bounceIn:
-        return Curves.bounceIn;
-      case AnimationCurvePreset.bounceOut:
-        return Curves.bounceOut;
-      case AnimationCurvePreset.bounceInOut:
-        return Curves.bounceInOut;
-      case AnimationCurvePreset.elasticOut:
-        return Curves.elasticOut;
-      case AnimationCurvePreset.easeOutBack:
-        return Curves.easeOutBack;
-    }
-  }
-}
-
-class _CurvePresetRow extends StatelessWidget {
-  const _CurvePresetRow({
-    required this.label,
-    required this.curve,
-    required this.progress,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  final String label;
-  final Curve curve;
-  final double progress;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    const accent = Color(0xFFE24A79);
-    final curvedValue = curve.transform(progress).clamp(0.0, 1.0);
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            color: isSelected ? accent.withValues(alpha: 0.22) : Colors.white.withValues(alpha: 0.03),
-            border: Border.all(
-              color: isSelected ? accent.withValues(alpha: 0.9) : Colors.white.withValues(alpha: 0.08),
-            ),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: isSelected ? accent : Colors.white.withValues(alpha: 0.75),
-                    fontFamily: flutterLensFontFamily,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              SizedBox(
-                width: 84,
-                height: 18,
-                child: Stack(
-                  alignment: Alignment.centerLeft,
-                  children: [
-                    Container(
-                      height: 2,
-                      width: 84,
-                      color: Colors.white.withValues(alpha: 0.16),
-                    ),
-                    Positioned(
-                      left: curvedValue * 68,
-                      child: Container(
-                        width: 16,
-                        height: 16,
-                        decoration: BoxDecoration(
-                          color: isSelected ? accent : Colors.white.withValues(alpha: 0.75),
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SectionCard extends StatelessWidget {
-  const _SectionCard({
-    required this.title,
-    required this.icon,
-    required this.accentColor,
-    required this.child,
-  });
-
-  final String title;
-  final IconData icon;
-  final Color accentColor;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x66000000),
-            blurRadius: 32,
-            offset: Offset(0, 16),
-          ),
+    return LensPageScaffold(
+      title: 'Animation',
+      onClose: onClose,
+      actions: <Widget>[
+        if (settings != const AnimationSettings()) ...<Widget>[
+          LensTextButton(label: 'Reset', onTap: controller.resetAnimation),
+          const SizedBox(width: 4),
         ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            color: DebugToolsPanelStyles.sheetFill,
-            border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+      ],
+      child: ListView(
+        padding: EdgeInsets.fromLTRB(16, 4, 16, 24 + MediaQuery.viewPaddingOf(context).bottom),
+        children: <Widget>[
+          LensCard(
+            title: 'Playback',
             child: Column(
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 30,
-                      height: 30,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(10),
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            accentColor.withValues(alpha: 0.22),
-                            accentColor.withValues(alpha: 0.08),
-                          ],
-                        ),
-                        border: Border.all(color: accentColor.withValues(alpha: 0.35)),
-                      ),
-                      child: Icon(icon, size: 16, color: accentColor),
-                    ),
-                    const SizedBox(width: 10),
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.1,
-                        color: accentColor.withValues(alpha: 0.85),
-                        fontFamily: flutterLensFontFamily,
-                      ),
-                    ),
+              children: <Widget>[
+                _SliderRow(
+                  title: 'Speed',
+                  description: 'Slows down or speeds up every animation in the app.',
+                  format: (double value) => '${value.toStringAsFixed(2)}×',
+                  value: settings.speed,
+                  min: AnimationSettings.minSpeed,
+                  max: AnimationSettings.maxSpeed,
+                  step: 0.05,
+                  onChanged: (double value) => change(settings.copyWith(speed: value)),
+                  presets: const <(String, double)>[
+                    ('¼×', 0.25),
+                    ('½×', 0.5),
+                    ('1×', 1),
+                    ('2×', 2),
                   ],
                 ),
-                Padding(
-                  padding: const EdgeInsets.only(top: 10, bottom: 14),
-                  child: Divider(height: 1, color: Colors.white.withValues(alpha: 0.06)),
+                const LensDivider(),
+                _SwitchRow(
+                  title: 'Pause animations',
+                  description: 'Freezes running animations in place.',
+                  value: settings.isPaused,
+                  onChanged: (bool value) => change(settings.copyWith(isPaused: value)),
                 ),
-                child,
+                const LensDivider(),
+                _SwitchRow(
+                  title: 'Reduce motion',
+                  description: 'Previews the app with the accessibility setting on.',
+                  value: settings.isReduced,
+                  onChanged: (bool value) => change(settings.copyWith(isReduced: value)),
+                ),
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _HeaderIconButton extends StatelessWidget {
-  const _HeaderIconButton({
-    required this.icon,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white.withValues(alpha: 0.04),
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: Container(
-          width: 34,
-          height: 34,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-          ),
-          child: Icon(icon, size: 18, color: DebugToolsPanelStyles.textPrimary.withValues(alpha: 0.45)),
-        ),
-      ),
-    );
-  }
-}
-
-class _TextActionButton extends StatelessWidget {
-  const _TextActionButton({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white.withValues(alpha: 0.04),
-      borderRadius: BorderRadius.circular(999),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(999),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.4,
-              color: Colors.white.withValues(alpha: 0.8),
-              fontFamily: flutterLensFontFamily,
+          LensCard(
+            title: 'Performance',
+            child: Column(
+              children: <Widget>[
+                _SwitchRow(
+                  title: 'Frame timing',
+                  description: 'Shows FPS and a graph of recent frames.',
+                  value: settings.showFrameTiming,
+                  onChanged: (bool value) => change(settings.copyWith(showFrameTiming: value)),
+                ),
+                const LensDivider(),
+                _SwitchRow(
+                  title: 'Highlight motion',
+                  description: 'Glows where the screen is changing.',
+                  value: settings.showHighlights,
+                  onChanged: (bool value) => unawaited(controller.setHighlights(value)),
+                ),
+                AnimatedSize(
+                  duration: LensMotion.isReduced(context) ? Duration.zero : LensMotion.enter,
+                  curve: LensMotion.easeOut,
+                  alignment: Alignment.topCenter,
+                  child: settings.showHighlights
+                      ? _HighlightControls(state: state, onChanged: change)
+                      : const SizedBox(width: double.infinity),
+                ),
+                const LensDivider(),
+                const _SchedulerStatus(),
+              ],
             ),
           ),
-        ),
+          LensCard(
+            title: 'Curve override',
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                const Text(
+                  'Applies to animations that read FlutterLensAnimationCurveScope.',
+                  style: LensText.caption,
+                ),
+                const SizedBox(height: 12),
+                _CurveGrid(
+                  selected: settings.curve,
+                  onChanged: (AnimationCurvePreset curve) =>
+                      change(settings.copyWith(curve: curve)),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _SwitchTile extends StatelessWidget {
-  const _SwitchTile({
+class _HighlightControls extends StatelessWidget {
+  const _HighlightControls({required this.state, required this.onChanged});
+
+  final DebugToolsState state;
+  final ValueChanged<AnimationSettings> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final AnimationSettings settings = state.animation;
+    final String? reason = state.highlightFallbackReason;
+    return Column(
+      children: <Widget>[
+        if (reason != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: LensColors.orange.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  const Icon(LensIcons.warning, size: 16, color: LensColors.orange),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(reason, style: LensText.caption.copyWith(color: LensColors.text)),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else ...<Widget>[
+          _SliderRow(
+            title: 'Change threshold',
+            description: 'How much a pixel must change. Lower finds subtler motion.',
+            format: (double value) => value.toStringAsFixed(0),
+            value: settings.highlightSensitivity,
+            min: AnimationSettings.minSensitivity,
+            max: AnimationSettings.maxSensitivity,
+            step: 1,
+            onChanged: (double value) => onChanged(settings.copyWith(highlightSensitivity: value)),
+          ),
+          _SliderRow(
+            title: 'Sample interval',
+            description: 'Lower reacts faster and costs more.',
+            format: (double value) => '${value.round()} ms',
+            value: settings.highlightIntervalMs.toDouble(),
+            min: AnimationSettings.minIntervalMs.toDouble(),
+            max: AnimationSettings.maxIntervalMs.toDouble(),
+            step: 10,
+            onChanged: (double value) =>
+                onChanged(settings.copyWith(highlightIntervalMs: value.round())),
+          ),
+          _SliderRow(
+            title: 'Trail length',
+            description: 'How long a region keeps glowing.',
+            format: (double value) => '${value.round()} ms',
+            value: settings.highlightDecayMs.toDouble(),
+            min: AnimationSettings.minDecayMs.toDouble(),
+            max: AnimationSettings.maxDecayMs.toDouble(),
+            step: 30,
+            onChanged: (double value) =>
+                onChanged(settings.copyWith(highlightDecayMs: value.round())),
+          ),
+        ],
+        _SliderRow(
+          title: 'Opacity',
+          description: 'Strength of the glow over your UI.',
+          format: (double value) => '${(value * 100).round()}%',
+          value: settings.highlightOpacity,
+          min: AnimationSettings.minOpacity,
+          max: AnimationSettings.maxOpacity,
+          step: 0.05,
+          onChanged: (double value) => onChanged(settings.copyWith(highlightOpacity: value)),
+        ),
+      ],
+    );
+  }
+}
+
+class _SwitchRow extends StatelessWidget {
+  const _SwitchRow({
     required this.title,
-    required this.subtitle,
+    required this.description,
     required this.value,
     required this.onChanged,
   });
 
   final String title;
-  final String subtitle;
+  final String description;
   final bool value;
   final ValueChanged<bool> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    const Color accent = Color(0xFFE24A79);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
-        color: Colors.white.withValues(alpha: 0.03),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+    return LensPressable(
+      label: '$title. $description',
+      isToggled: value,
+      pressedScale: 1,
+      focusRadius: 0,
+      onTap: () => onChanged(!value),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: _RowText(title: title, description: description),
+            ),
+            const SizedBox(width: 16),
+            LensSwitch(value: value),
+          ],
+        ),
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
+    );
+  }
+}
+
+class _SliderRow extends StatelessWidget {
+  const _SliderRow({
+    required this.title,
+    required this.description,
+    required this.format,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.step,
+    required this.onChanged,
+    this.presets = const <(String, double)>[],
+  });
+
+  final String title;
+  final String description;
+  final String Function(double value) format;
+  final double value;
+  final double min;
+  final double max;
+  final double step;
+  final ValueChanged<double> onChanged;
+  final List<(String, double)> presets;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          ExcludeSemantics(
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                    fontFamily: flutterLensFontFamily,
-                  ),
+              children: <Widget>[
+                Expanded(
+                  child: _RowText(title: title, description: description),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    fontSize: 10,
-                    color: Colors.white.withValues(alpha: 0.55),
-                    fontFamily: flutterLensFontFamily,
-                  ),
-                ),
+                const SizedBox(width: 16),
+                Text(format(value), style: LensText.heading),
               ],
             ),
           ),
-          const SizedBox(width: 10),
-          Switch(
+          LensSlider(
+            label: title,
+            format: format,
             value: value,
+            min: min,
+            max: max,
+            step: step,
             onChanged: onChanged,
-            trackColor: WidgetStateProperty.resolveWith((states) {
-              if (states.contains(WidgetState.selected)) {
-                return accent.withValues(alpha: 0.45);
-              }
-              return Colors.white.withValues(alpha: 0.18);
-            }),
-            thumbColor: WidgetStateProperty.resolveWith((states) {
-              if (states.contains(WidgetState.selected)) {
-                return accent;
-              }
-              return Colors.white.withValues(alpha: 0.9);
-            }),
           ),
+          if (presets.isNotEmpty)
+            Wrap(
+              spacing: 8,
+              children: <Widget>[
+                for (final (String label, double preset) in presets)
+                  LensChip(
+                    label: label,
+                    color: preset == 1 ? LensColors.text : LensColors.pink,
+                    isSelected: (value - preset).abs() < 0.001,
+                    onTap: () => onChanged(preset),
+                  ),
+              ],
+            ),
         ],
       ),
     );
   }
 }
 
-class _SliderTile extends StatelessWidget {
-  const _SliderTile({
-    required this.label,
-    required this.description,
-    required this.valueLabel,
-    required this.min,
-    required this.max,
-    required this.divisions,
-    required this.value,
-    required this.onChanged,
-  });
+class _RowText extends StatelessWidget {
+  const _RowText({required this.title, required this.description});
 
-  final String label;
+  final String title;
   final String description;
-  final String valueLabel;
-  final double min;
-  final double max;
-  final int divisions;
-  final double value;
-  final ValueChanged<double> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    const Color accent = Color(0xFFE24A79);
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
-        color: Colors.white.withValues(alpha: 0.03),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                    fontFamily: flutterLensFontFamily,
-                  ),
-                ),
-              ),
-              Text(
-                valueLabel,
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white.withValues(alpha: 0.72),
-                  fontFamily: flutterLensFontFamily,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 2),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              description,
-              style: TextStyle(
-                fontSize: 10,
-                color: Colors.white.withValues(alpha: 0.55),
-                fontFamily: flutterLensFontFamily,
-              ),
-            ),
-          ),
-          SliderTheme(
-            data: SliderTheme.of(context).copyWith(
-              activeTrackColor: accent,
-              inactiveTrackColor: Colors.white.withValues(alpha: 0.3),
-              thumbColor: accent,
-              overlayColor: accent.withValues(alpha: 0.18),
-              valueIndicatorColor: accent,
-            ),
-            child: Slider(
-              min: min,
-              max: max,
-              divisions: divisions,
-              value: value.clamp(min, max),
-              onChanged: onChanged,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _NoticeTile extends StatelessWidget {
-  const _NoticeTile({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
-        color: const Color(0x26F7A250),
-        border: Border.all(color: const Color(0x66F7A250)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Padding(
-            padding: EdgeInsets.only(top: 1),
-            child: Icon(Icons.warning_amber_rounded, size: 14, color: Color(0xFFF7A250)),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              message,
-              style: const TextStyle(
-                fontSize: 10,
-                height: 1.35,
-                color: Color(0xFFF7CBA1),
-                fontFamily: flutterLensFontFamily,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _TickerInspector extends StatefulWidget {
-  const _TickerInspector({required this.stateValue});
-
-  final DebugToolsState stateValue;
-
-  @override
-  State<_TickerInspector> createState() => _TickerInspectorState();
-}
-
-class _TickerInspectorState extends State<_TickerInspector> {
-  Timer? _pollTimer;
-  int _transientCallbacks = 0;
-  bool _hasScheduledFrame = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _captureSnapshot();
-    _pollTimer = Timer.periodic(const Duration(milliseconds: 250), (_) {
-      if (!mounted) return;
-      _captureSnapshot();
-    });
-  }
-
-  @override
-  void dispose() {
-    _pollTimer?.cancel();
-    super.dispose();
-  }
-
-  void _captureSnapshot() {
-    final scheduler = SchedulerBinding.instance;
-    final nextTransient = scheduler.transientCallbackCount;
-    final nextHasScheduledFrame = scheduler.hasScheduledFrame;
-
-    if (nextTransient == _transientCallbacks && nextHasScheduledFrame == _hasScheduledFrame) {
-      return;
-    }
-
-    setState(() {
-      _transientCallbacks = nextTransient;
-      _hasScheduledFrame = nextHasScheduledFrame;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final bool tickerPaused = widget.stateValue.shouldPauseAnimations;
-    final bool compatMode = widget.stateValue.shouldUseAnimationHighlightCompatibility;
-
-    final String statusLabel;
-    final Color statusColor;
-    if (tickerPaused) {
-      statusLabel = 'Paused by TickerMode';
-      statusColor = const Color(0xFFF7A250);
-    } else if (_transientCallbacks > 0 || _hasScheduledFrame) {
-      statusLabel = 'Animations active';
-      statusColor = const Color(0xFF4ADE80);
-    } else {
-      statusLabel = 'Idle';
-      statusColor = const Color(0xFF9EA3AD);
-    }
-
-    return Column(
-      children: [
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            color: Colors.white.withValues(alpha: 0.03),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: statusColor,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  statusLabel,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                    fontFamily: flutterLensFontFamily,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 10),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            color: Colors.white.withValues(alpha: 0.03),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: statusColor,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Basic Runtime Snapshot',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white.withValues(alpha: 0.9),
-                      fontFamily: flutterLensFontFamily,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              _InspectorRow(
-                label: 'Transient Callbacks',
-                value: '$_transientCallbacks',
-                note: 'Estimated active ticker/controller work this frame.',
-              ),
-              const SizedBox(height: 8),
-              _InspectorRow(
-                label: 'Scheduled Frame',
-                value: _hasScheduledFrame ? 'Yes' : 'No',
-                note: 'Whether the scheduler is requesting a new frame.',
-              ),
-              const SizedBox(height: 8),
-              _InspectorRow(
-                label: 'Global TickerMode',
-                value: tickerPaused ? 'Paused' : 'Running',
-                note: 'Controlled by Pause Animations toggle.',
-              ),
-              const SizedBox(height: 8),
-              _InspectorRow(
-                label: 'Highlight Engine',
-                value: compatMode ? 'Compatibility' : 'Heatmap',
-                note: compatMode ? 'Safe mode on this device/renderer.' : 'Per-region motion heatmap sampling.',
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _InspectorRow extends StatelessWidget {
-  const _InspectorRow({
-    required this.label,
-    required this.value,
-    required this.note,
-  });
-
-  final String label;
-  final String value;
-  final String note;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white.withValues(alpha: 0.7),
-                  fontFamily: flutterLensFontFamily,
+      children: <Widget>[
+        Text(title, style: LensText.heading.copyWith(fontWeight: FontWeight.w600)),
+        const SizedBox(height: 2),
+        Text(description, style: LensText.caption),
+      ],
+    );
+  }
+}
+
+/// Says whether the app keeps asking for frames.
+class _SchedulerStatus extends StatefulWidget {
+  const _SchedulerStatus();
+
+  @override
+  State<_SchedulerStatus> createState() => _SchedulerStatusState();
+}
+
+class _SchedulerStatusState extends State<_SchedulerStatus> {
+  Timer? _timer;
+  int _activeTickers = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(milliseconds: 250), (_) => _refresh());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _refresh() {
+    final int count = SchedulerBinding.instance.transientCallbackCount;
+    if (count != _activeTickers) {
+      setState(() => _activeTickers = count);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isActive = _activeTickers > 0;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: _RowText(
+              title: isActive ? 'Animations are running' : 'No animation is running',
+              description: isActive
+                  ? 'Something requests a new frame on every refresh.'
+                  : 'The app only draws when something changes.',
+            ),
+          ),
+          const SizedBox(width: 16),
+          Text(
+            '$_activeTickers',
+            style: LensText.heading.copyWith(
+              color: isActive ? LensColors.green : LensColors.textFaint,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CurveGrid extends StatelessWidget {
+  const _CurveGrid({required this.selected, required this.onChanged});
+
+  final AnimationCurvePreset selected;
+  final ValueChanged<AnimationCurvePreset> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        const double gap = 8;
+        final int columns = (constraints.maxWidth / 100).floor().clamp(2, 6);
+        final double width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: <Widget>[
+            for (final AnimationCurvePreset preset in AnimationCurvePreset.values)
+              SizedBox(
+                width: width.floorToDouble(),
+                child: _CurveTile(
+                  preset: preset,
+                  isSelected: preset == selected,
+                  onTap: () => onChanged(preset),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Draws a curve and runs a dot along it once when it is chosen.
+///
+/// The previews do not loop: that would keep the app animating and hide whether
+/// the app itself is idle.
+class _CurveTile extends StatefulWidget {
+  const _CurveTile({required this.preset, required this.isSelected, required this.onTap});
+
+  final AnimationCurvePreset preset;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  @override
+  State<_CurveTile> createState() => _CurveTileState();
+}
+
+class _CurveTileState extends State<_CurveTile> with SingleTickerProviderStateMixin {
+  late final AnimationController _preview = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+    value: 1,
+  );
+
+  @override
+  void dispose() {
+    _preview.dispose();
+    super.dispose();
+  }
+
+  void _onTap() {
+    widget.onTap();
+    if (!LensMotion.isReduced(context)) {
+      _preview.forward(from: 0);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isSelected = widget.isSelected;
+    // Pink means "changed", which the default is not.
+    final Color accent = widget.preset.curve == null ? LensColors.text : LensColors.pink;
+    return LensPressable(
+      label: '${widget.preset.label} curve',
+      isSelected: isSelected,
+      focusRadius: 14,
+      onTap: _onTap,
+      child: AnimatedContainer(
+        duration: LensMotion.quick,
+        padding: const EdgeInsets.fromLTRB(10, 10, 10, 9),
+        decoration: BoxDecoration(
+          color: isSelected ? accent.withValues(alpha: 0.12) : LensColors.fill,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: isSelected ? accent.withValues(alpha: 0.6) : LensColors.line),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            SizedBox(
+              height: 44,
+              child: CustomPaint(
+                painter: _CurvePainter(
+                  curve: widget.preset.curve,
+                  progress: _preview,
+                  color: isSelected ? accent : LensColors.textFaint,
                 ),
               ),
             ),
-            Text(
-              value,
-              style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
-                fontFamily: flutterLensFontFamily,
+            const SizedBox(height: 8),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                widget.preset.label,
+                style: LensText.caption.copyWith(
+                  color: isSelected ? LensColors.text : LensColors.textMuted,
+                ),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 2),
-        Text(
-          note,
-          style: TextStyle(
-            fontSize: 9,
-            color: Colors.white.withValues(alpha: 0.5),
-            fontFamily: flutterLensFontFamily,
-          ),
-        ),
-      ],
+      ),
     );
   }
+}
+
+class _CurvePainter extends CustomPainter {
+  _CurvePainter({required this.curve, required this.progress, required this.color})
+    : super(repaint: progress);
+
+  /// Null draws a dashed line: every animation keeps its own curve.
+  final Curve? curve;
+  final Animation<double> progress;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Leaves room for curves that overshoot 0 to 1.
+    final Rect plot = Rect.fromLTRB(4, size.height * 0.2, size.width - 4, size.height - 5);
+    final Paint stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
+
+    final Curve? curve = this.curve;
+    if (curve == null) {
+      const int dashes = 6;
+      for (int i = 0; i < dashes; i++) {
+        canvas.drawLine(
+          Offset.lerp(plot.bottomLeft, plot.topRight, i / dashes)!,
+          Offset.lerp(plot.bottomLeft, plot.topRight, (i + 0.5) / dashes)!,
+          stroke,
+        );
+      }
+      return;
+    }
+
+    Offset point(double t) =>
+        Offset(plot.left + t * plot.width, plot.bottom - curve.transform(t) * plot.height);
+
+    final Path path = Path()..moveTo(plot.left, plot.bottom);
+    final int steps = math.max(24, plot.width ~/ 2);
+    for (int i = 1; i <= steps; i++) {
+      final Offset next = point(i / steps);
+      path.lineTo(next.dx, next.dy);
+    }
+    canvas.drawPath(path, stroke);
+    if (progress.value < 1) {
+      canvas.drawCircle(point(progress.value), 4.5, Paint()..color = LensColors.text);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CurvePainter oldDelegate) =>
+      oldDelegate.curve != curve || oldDelegate.color != color;
 }

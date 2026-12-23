@@ -1,3 +1,24 @@
-example/.fvm/
-example/.fvm/flutter_sdk
-example/.fvm/fvm_config.json
+# Replaces .gitignore for `pub publish`, so both lists are needed.
+.dart_tool/
+.packages
+.flutter-plugins
+.flutter-plugins-dependencies
+.idea/
+*.iml
+.DS_Store
+build/
+/pubspec.lock
+.fvm/
+
+# Only useful in the repository.
+.github/
+privacy-policy/
+screenshots/demo.gif
+screenshots/flow/
+test/
+example/android/
+example/ios/
+example/linux/
+example/macos/
+example/web/
+example/windows/

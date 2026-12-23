@@ -1,24 +1,25 @@
 name: flutter_debug_tools
-description: FlutterLens is a set of tools to help find and debug UI or performance issues from the Flutter app itself.
-version: 2.0.5
+description: In-app debug tools for Flutter. Inspect logs, network traffic, layout, colors, animations, performance and device details without leaving your app.
+version: 2.1.0
 repository: https://github.com/LiquidatorCoder/flutter_debug_tools
-topics: [debug, color-picker, performance, ui, size]
+issue_tracker: https://github.com/LiquidatorCoder/flutter_debug_tools/issues
+topics: [debug, logging, network, performance, ui]
 
 environment:
-  sdk: ^3.5.4
+  sdk: ^3.9.0
   flutter: ">=3.35.0"
 
 dependencies:
-  device_info_plus: ^12.3.0
+  device_info_plus: '>=12.3.0 <14.0.0'
   flutter:
     sdk: flutter
-  package_info_plus: ^9.0.0
+  package_info_plus: '>=9.0.0 <11.0.0'
   shared_preferences: ^2.5.4
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^4.0.0
+  flutter_lints: ^6.0.0
 
 screenshots:
   - description: FlutterLens
@@ -48,3 +49,6 @@ flutter:
           weight: 800
         - asset: assets/fonts/DMSans-Variable.ttf
           weight: 900
+    - family: LensIcons
+      fonts:
+        - asset: assets/fonts/LensIcons.otf
