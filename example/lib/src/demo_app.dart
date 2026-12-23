@@ -1,9 +1,12 @@
+import 'package:example/src/demo_theme.dart';
+import 'package:example/src/screens/home_screen.dart';
+import 'package:example/src/screens/layout_screen.dart';
+import 'package:example/src/screens/logs_screen.dart';
+import 'package:example/src/screens/motion_screen.dart';
+import 'package:example/src/screens/network_screen.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_debug_tools/flutter_debug_tools.dart';
-
-import 'demo_controller.dart';
-import 'demo_shell.dart';
-import 'demo_theme.dart';
 
 class DemoApp extends StatefulWidget {
   const DemoApp({super.key});
@@ -13,35 +16,31 @@ class DemoApp extends StatefulWidget {
 }
 
 class _DemoAppState extends State<DemoApp> {
-  late final DemoAppController _controller;
-  late final DebugNavigatorObserver _navigatorObserver;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = DemoAppController();
-    _navigatorObserver = DebugNavigatorObserver();
-    _controller.initialize();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
+  /// Created once. An observer made in build() would lose its route history.
+  final DebugNavigatorObserver _observer = DebugNavigatorObserver();
 
   @override
   Widget build(BuildContext context) {
     return FlutterLens(
-      isEnabled: true,
-      builder: (BuildContext context, bool shouldShowPerfOverlay, Widget? child) {
+      // The default is debug builds only. This demo also keeps the tools in
+      // profile builds, where performance numbers are meaningful.
+      isEnabled: !kReleaseMode,
+      builder: (BuildContext context, bool showPerformanceOverlay, Widget? child) {
         return MaterialApp(
+          title: 'FlutterLens Example',
           debugShowCheckedModeBanner: false,
-          title: 'FlutterLens Example Flow',
-          showPerformanceOverlay: shouldShowPerfOverlay,
-          navigatorObservers: <NavigatorObserver>[_navigatorObserver],
-          theme: DemoTheme.theme(),
-          home: DemoShell(controller: _controller),
+          showPerformanceOverlay: showPerformanceOverlay,
+          navigatorObservers: <NavigatorObserver>[_observer],
+          theme: demoTheme(Brightness.light),
+          darkTheme: demoTheme(Brightness.dark),
+          initialRoute: HomeScreen.route,
+          routes: <String, WidgetBuilder>{
+            HomeScreen.route: (_) => const HomeScreen(),
+            LogsScreen.route: (_) => const LogsScreen(),
+            NetworkScreen.route: (_) => const NetworkScreen(),
+            LayoutScreen.route: (_) => const LayoutScreen(),
+            MotionScreen.route: (_) => const MotionScreen(),
+          },
         );
       },
     );
